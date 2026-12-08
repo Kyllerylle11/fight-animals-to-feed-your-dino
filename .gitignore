@@ -1,0 +1,14 @@
+# Hemmeligheder – må aldrig deles
+.env
+.env.*
+*.key
+*secret*
+*token*
+
+# Systemfiler
+.DS_Store
+Thumbs.db
+
+# Roblox Studio lokale filer / lås
+*.rbxl.lock
+*.rbxlx.lock
