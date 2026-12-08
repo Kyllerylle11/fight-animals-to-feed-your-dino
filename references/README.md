@@ -45,6 +45,16 @@ Næsten alle videoer er optaget på PC. Kun nr. 12 viser mobil-HUD (joystick + h
 ### `dyr/` – dyr og modeller
 Ejerne lægger selv referencebilleder af dyr-stilen her (screenshots fra videoerne blev fravalgt 8. dec.). Brug ejernes billeder som hovedreference for dyr og dinoer.
 
+Ejernes valg indtil videre (screenshots fra TikTok, @floatingguyss – Roblox-modeller lavet med Claude, video: https://www.tiktok.com/@floatingguyss):
+
+| Fil | Viser |
+|---|---|
+| `tiktok-floatingguys-guld-blaa-drageloeve.jpg` | Drage-løve i blå og guld: gyldne horn og kløer, blå man, hvid tandrig mund, krystaller i brystet. |
+| `tiktok-floatingguys-hvid-blaa-is-ulv.jpg` | Is-ulv i hvid og blå: kantede "frost"-plader som pels, lyseblå krystal i panden, blå kløer. |
+| `tiktok-floatingguys-roed-ild-raev-mange-haler.jpg` | Ild-ræv i rød, orange og gul med mange flamme-haler, guld-rustning på skulderen, mørke poter med hvide kløer. |
+
+**Det stilen viser:** hele modellen er dækket af stud-mønster (små firkantede knopper) og bygget af mange kantede, skrå plader (low-poly lag på lag), ikke glatte former. Der er 2–3 hovedfarver pr. dyr plus guld som accent, krystaller og rustningsbånd på ben og skuldre, store poter med lyse kløer og skarpe, udtryksfulde øjne. Dyret skal se kraftigt og "episk" ud, men stadig være tegneserieagtigt. Det er det niveau, vi sigter efter for Mega- og Titan-dinoer. Baby-dinoer skal være simplere, men i samme stil.
+
 ### `aeg/` – æg og udklækning
 | Fil | Viser |
 |---|---|
