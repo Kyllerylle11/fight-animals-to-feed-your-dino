@@ -1,0 +1,164 @@
+[
+ {
+  "del": "Krop",
+  "foraelder": null,
+  "omdrejningspunkt": [
+   19.0,
+   21.0,
+   0.0
+  ]
+ },
+ {
+  "del": "Hals",
+  "foraelder": "Krop",
+  "omdrejningspunkt": [
+   29.5,
+   24.5,
+   0.0
+  ]
+ },
+ {
+  "del": "Hoved",
+  "foraelder": "Hals",
+  "omdrejningspunkt": [
+   37.0,
+   30.0,
+   0.0
+  ]
+ },
+ {
+  "del": "Kaebe",
+  "foraelder": "Hoved",
+  "omdrejningspunkt": [
+   39.0,
+   29.4,
+   0.0
+  ]
+ },
+ {
+  "del": "Hale1",
+  "foraelder": "Krop",
+  "omdrejningspunkt": [
+   8.0,
+   22.5,
+   0.0
+  ]
+ },
+ {
+  "del": "Hale2",
+  "foraelder": "Hale1",
+  "omdrejningspunkt": [
+   0.0,
+   21.8,
+   0.0
+  ]
+ },
+ {
+  "del": "Hale3",
+  "foraelder": "Hale2",
+  "omdrejningspunkt": [
+   -8.0,
+   21.4,
+   0.0
+  ]
+ },
+ {
+  "del": "Hale4",
+  "foraelder": "Hale3",
+  "omdrejningspunkt": [
+   -15.5,
+   21.9,
+   0.0
+  ]
+ },
+ {
+  "del": "LaarV",
+  "foraelder": "Krop",
+  "omdrejningspunkt": [
+   19.0,
+   20.0,
+   -5.6
+  ]
+ },
+ {
+  "del": "SkinnebenV",
+  "foraelder": "LaarV",
+  "omdrejningspunkt": [
+   20.5,
+   11.0,
+   -5.6
+  ]
+ },
+ {
+  "del": "FodV",
+  "foraelder": "SkinnebenV",
+  "omdrejningspunkt": [
+   17.6,
+   4.6,
+   -5.6
+  ]
+ },
+ {
+  "del": "OverarmV",
+  "foraelder": "Krop",
+  "omdrejningspunkt": [
+   28.2,
+   19.6,
+   -3.4
+  ]
+ },
+ {
+  "del": "UnderarmV",
+  "foraelder": "OverarmV",
+  "omdrejningspunkt": [
+   30.8,
+   16.2,
+   -5.2
+  ]
+ },
+ {
+  "del": "LaarH",
+  "foraelder": "Krop",
+  "omdrejningspunkt": [
+   19.0,
+   20.0,
+   5.6
+  ]
+ },
+ {
+  "del": "SkinnebenH",
+  "foraelder": "LaarH",
+  "omdrejningspunkt": [
+   20.5,
+   11.0,
+   5.6
+  ]
+ },
+ {
+  "del": "FodH",
+  "foraelder": "SkinnebenH",
+  "omdrejningspunkt": [
+   17.6,
+   4.6,
+   5.6
+  ]
+ },
+ {
+  "del": "OverarmH",
+  "foraelder": "Krop",
+  "omdrejningspunkt": [
+   28.2,
+   19.6,
+   3.4
+  ]
+ },
+ {
+  "del": "UnderarmH",
+  "foraelder": "OverarmH",
+  "omdrejningspunkt": [
+   30.8,
+   16.2,
+   5.2
+  ]
+ }
+]
