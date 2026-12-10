@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<meta name="claude:search" content="Interaktiv 3D-viser af en dyre- eller dinosaurfigur bygget af voxels med firkantede Roblox-studs. Man drejer og zoomer, skifter mellem normal, guld og is-variant og kan vise figurens led i hver sin farve. Ligner en LEGO- eller Minecraft-agtig blokfigur på en grøn stud-plade.">
+<style>
+  html,body{margin:0;height:100%;background:#8fd0ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .panel{position:fixed;left:16px;top:16px;background:rgba(18,24,40,.86);color:#fff;border-radius:14px;padding:14px 16px;max-width:300px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+  .panel h1{font-size:17px;margin:0 0 4px}
+  .panel p{font-size:13px;margin:0 0 10px;color:#cfd8ea;line-height:1.4}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  button{font:600 13px system-ui,sans-serif;color:#fff;background:#2c3a5c;border:2px solid #0b1020;border-radius:10px;padding:9px 12px;min-height:40px;cursor:pointer}
+  button[aria-pressed="true"]{background:#3f9e3a}
+  .stats{font-size:12px;color:#aab6cf;margin-top:10px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D-model af en baby-Velociraptor i stud-voxel-stil. Træk for at dreje, knib eller scroll for at zoome."></canvas>
+<div class="panel">
+  <h1>__TITLE__</h1>
+  <p>1 voxel = 1 stud. Træk for at dreje. Træk for at dreje, scroll/knib for at zoome.</p>
+  <div class="row" role="group" aria-label="Variant">
+    <button data-variant="normal" aria-pressed="true">Normal</button>
+    <button data-variant="guld" aria-pressed="false">Guld</button>
+    <button data-variant="is" aria-pressed="false">Is</button>
+  </div>
+  <div class="row">
+    <button id="studs" aria-pressed="true">Studs</button>
+    <button id="spin" aria-pressed="true">Drej selv</button>
+    <button id="led" aria-pressed="false" hidden>Vis led</button>
+  </div>
+  <div class="stats" id="stats"></div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const MODEL = __MODEL__;
+const TEX = {color:"data:image/png;base64,__TEXC__", normal:"data:image/png;base64,__TEXN__", ground:"data:image/png;base64,__TEXC__", groundn:"data:image/png;base64,__TEXN__"};
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.35;
+scene.background = new THREE.Color('#8fd0ff');
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500);
+camera.position.set(30, 20, 34);
+const controls = new OrbitControls(camera, canvas);
+const TY = MODEL.size ? MODEL.size[1]*0.42 : 12; const SC = MODEL.size ? Math.max(MODEL.size[1]/26, MODEL.size[0]/36) : 1;
+camera.position.set(30*SC, 20*SC, 34*SC);
+controls.target.set(0, TY, 0); controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 1.2;
+
+// Lys som et lyst Roblox-dagslys: himmel/græs-omgivelseslys + sol med bløde skygger
+scene.add(new THREE.HemisphereLight('#cfe9ff', '#5aa83a', 1.0));
+const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
+sun.position.set(45, 70, 32); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4; sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, {left:-60,right:60,top:60,bottom:-60,near:1,far:220});
+scene.add(sun);
+
+const loader = new THREE.TextureLoader();
+function tex(url, srgb, rep){ const t = loader.load(url); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.repeat.set(rep, rep); return t; }
+const studColor = tex(TEX.color, true), studNormal = tex(TEX.normal, false);
+
+// Jord: grøn med fordybede firkanter (som hegn/jord i referencerne), 1 stud pr. 4 voxels
+const gC = tex(TEX.ground, true, 32), gN = tex(TEX.groundn, false, 32);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({color:'#62c63c', map:gC, normalMap:gN, roughness:0.85}));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+
+const lerpHex = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+const VARIANTS = { normal:null, guld:{lo:'#8a5a08', hi:'#ffe680', metal:0.6}, is:{lo:'#4f7fb8', hi:'#ffffff', emissive:'#5fb8ff'} };
+const mats = [];
+const group = new THREE.Group();
+const segNodes = {}; const segMats = [];
+function makeMesh(m){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(m.nrm, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv, 2));
+  g.setIndex(m.idx);
+  const studs = m.studs !== false;
+  const mat = new THREE.MeshStandardMaterial({color:m.color, map:studs?studColor:null, normalMap:studs?studNormal:null, roughness:0.62, metalness:0});
+  mat.userData = {key:m.key, base:m.color, studs};
+  mats.push(mat);
+  const mesh = new THREE.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+}
+if (MODEL.rig) {
+  // rig: én node pr. del, placeret i sit omdrejningspunkt; børn hænger på forælderen
+  const cx = (MODEL.center || 0);
+  for (const s of MODEL.segments) {
+    const node = new THREE.Group(); node.name = s.name; node.userData.pivot = s.pivot;
+    for (const m of s.meshes) { const mesh = makeMesh(m); mesh.userData.seg = s.name; node.add(mesh); }
+    segNodes[s.name] = node;
+  }
+  for (const s of MODEL.segments) {
+    const node = segNodes[s.name];
+    if (s.parent) { const p = segNodes[s.parent].userData.pivot; node.position.set(s.pivot[0]-p[0], s.pivot[1]-p[1], s.pivot[2]-p[2]); segNodes[s.parent].add(node); }
+    else { node.position.set(s.pivot[0]-cx, s.pivot[1], s.pivot[2]); group.add(node); }
+  }
+} else {
+  for (const m of MODEL.meshes) group.add(makeMesh(m));
+}
+scene.add(group);
+document.getElementById('stats').textContent = MODEL.rig ? `${MODEL.voxels} voxels · ${MODEL.tris} trekanter · ${MODEL.segments.length} dele klar til rig` : `${MODEL.voxels} voxels · ${MODEL.tris} trekanter · ${MODEL.meshes.length} farve-meshes`;
+
+function setVariant(v){
+  const V = VARIANTS[v];
+  for (const mat of mats) {
+    const base = new THREE.Color(mat.userData.base), hsl = {}; base.getHSL(hsl);
+    mat.color.copy(V ? lerpHex(V.lo, V.hi, Math.min(1, hsl.l*1.4)) : base);
+    mat.metalness = V && V.metal ? V.metal : 0; mat.roughness = V && V.metal ? 0.35 : 0.62; mat.envMapIntensity = V && V.metal ? 2.2 : 1;
+    mat.emissive.set(V && V.emissive ? V.emissive : '#000000'); mat.emissiveIntensity = V && V.emissive ? 0.22 : 0;
+  }
+  document.querySelectorAll('[data-variant]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.variant === v)));
+}
+document.querySelectorAll('[data-variant]').forEach(b => b.addEventListener('click', () => setVariant(b.dataset.variant)));
+document.getElementById('studs').addEventListener('click', e => {
+  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', String(on));
+  for (const mat of mats) if (mat.userData.studs) { mat.map = on ? studColor : null; mat.normalMap = on ? studNormal : null; mat.needsUpdate = true; }
+});
+document.getElementById('spin').addEventListener('click', e => {
+  controls.autoRotate = !controls.autoRotate; e.currentTarget.setAttribute('aria-pressed', String(controls.autoRotate));
+});
+const SEGCOL = ['#e6194b','#3cb44b','#ffe119','#4363d8','#f58231','#911eb4','#46f0f0','#f032e6','#bcf60c','#fabebe','#008080','#e6beff','#9a6324','#fffac8','#800000','#aaffc3','#808000','#ffd8b1'];
+if (MODEL.rig) {
+  const b = document.getElementById('led'); b.hidden = false;
+  b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on));
+    MODEL.segments.forEach((s, i) => segNodes[s.name].traverse(o => { if (o.isMesh) o.material.color.set(on ? SEGCOL[i % SEGCOL.length] : o.material.userData.base); }));
+  });
+}
+// kun til mit eget led-tjek (ikke en animation i siden): drej navngivne dele i grader om z/y
+window.__pose = (angles) => { for (const [n, a] of Object.entries(angles)) { const nd = segNodes[n]; if (!nd) continue; nd.rotation.set(0, (a[1]||0)*Math.PI/180, (a[0]||0)*Math.PI/180); } };
+window.__setView = (az, el, dist) => { controls.autoRotate = false; const r = (dist||46)*SC; camera.position.set(Math.cos(el)*Math.sin(az)*r, TY+Math.sin(el)*r, Math.cos(el)*Math.cos(az)*r); controls.update(); };
+window.__setVariant = setVariant;
+
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+window.__ready = true;
+</script>
+</body>
+</html>
