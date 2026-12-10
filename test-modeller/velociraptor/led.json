@@ -1,0 +1,164 @@
+[
+ {
+  "del": "Krop",
+  "foraelder": null,
+  "omdrejningspunkt_studs": [
+   17.1,
+   18.9,
+   0.0
+  ]
+ },
+ {
+  "del": "Hals",
+  "foraelder": "Krop",
+  "omdrejningspunkt_studs": [
+   25.65,
+   21.6,
+   0.0
+  ]
+ },
+ {
+  "del": "Hoved",
+  "foraelder": "Hals",
+  "omdrejningspunkt_studs": [
+   32.4,
+   26.1,
+   0.0
+  ]
+ },
+ {
+  "del": "Kaebe",
+  "foraelder": "Hoved",
+  "omdrejningspunkt_studs": [
+   34.2,
+   25.56,
+   0.0
+  ]
+ },
+ {
+  "del": "Hale1",
+  "foraelder": "Krop",
+  "omdrejningspunkt_studs": [
+   8.1,
+   20.34,
+   0.0
+  ]
+ },
+ {
+  "del": "Hale2",
+  "foraelder": "Hale1",
+  "omdrejningspunkt_studs": [
+   0.9,
+   20.34,
+   0.0
+  ]
+ },
+ {
+  "del": "Hale3",
+  "foraelder": "Hale2",
+  "omdrejningspunkt_studs": [
+   -6.75,
+   20.61,
+   0.0
+  ]
+ },
+ {
+  "del": "Hale4",
+  "foraelder": "Hale3",
+  "omdrejningspunkt_studs": [
+   -14.85,
+   20.97,
+   0.0
+  ]
+ },
+ {
+  "del": "LaarV",
+  "foraelder": "Krop",
+  "omdrejningspunkt_studs": [
+   17.1,
+   18.0,
+   -4.14
+  ]
+ },
+ {
+  "del": "SkinnebenV",
+  "foraelder": "LaarV",
+  "omdrejningspunkt_studs": [
+   18.54,
+   10.8,
+   -4.14
+  ]
+ },
+ {
+  "del": "FodV",
+  "foraelder": "SkinnebenV",
+  "omdrejningspunkt_studs": [
+   16.02,
+   3.96,
+   -4.14
+  ]
+ },
+ {
+  "del": "OverarmV",
+  "foraelder": "Krop",
+  "omdrejningspunkt_studs": [
+   24.3,
+   17.46,
+   -2.7
+  ]
+ },
+ {
+  "del": "UnderarmV",
+  "foraelder": "OverarmV",
+  "omdrejningspunkt_studs": [
+   26.64,
+   14.22,
+   -4.14
+  ]
+ },
+ {
+  "del": "LaarH",
+  "foraelder": "Krop",
+  "omdrejningspunkt_studs": [
+   17.1,
+   18.0,
+   4.14
+  ]
+ },
+ {
+  "del": "SkinnebenH",
+  "foraelder": "LaarH",
+  "omdrejningspunkt_studs": [
+   18.54,
+   10.8,
+   4.14
+  ]
+ },
+ {
+  "del": "FodH",
+  "foraelder": "SkinnebenH",
+  "omdrejningspunkt_studs": [
+   16.02,
+   3.96,
+   4.14
+  ]
+ },
+ {
+  "del": "OverarmH",
+  "foraelder": "Krop",
+  "omdrejningspunkt_studs": [
+   24.3,
+   17.46,
+   2.7
+  ]
+ },
+ {
+  "del": "UnderarmH",
+  "foraelder": "OverarmH",
+  "omdrejningspunkt_studs": [
+   26.64,
+   14.22,
+   4.14
+  ]
+ }
+]

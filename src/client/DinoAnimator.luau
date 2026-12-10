@@ -1,0 +1,115 @@
+--!strict
+-- DinoAnimator: drejer dinoernes led på klienten (kun rotation, plus et lille hop i roden).
+-- Farten læses fra dinoens Root, og Stå/Gå/Løb blandes blødt. Stillingerne står i Shared/DinoPoses.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Configs = require(Shared:WaitForChild("Configs"))
+local DinoPoses = require(Shared:WaitForChild("DinoPoses"))
+
+type Animated = {
+	model: Model,
+	root: BasePart,
+	motors: { [string]: Motor6D },
+	moveWeight: number,
+	runWeight: number,
+	phase: number,
+	time: number,
+}
+
+local DinoAnimator = {}
+
+local TAG = "Dino"
+local animated: { [Model]: Animated } = {}
+local rad = math.rad
+
+local function clamp01(x: number): number
+	return math.clamp(x, 0, 1)
+end
+
+local function approach(current: number, target: number, rate: number, dt: number): number
+	return current + (target - current) * math.min(1, rate * dt)
+end
+
+local function track(model: Instance)
+	if not model:IsA("Model") or animated[model] then
+		return
+	end
+	local root = model:WaitForChild("Root", 10) :: BasePart?
+	if not root then
+		return
+	end
+	local motors: { [string]: Motor6D } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") then
+			motors[d.Name] = d
+		end
+	end
+	animated[model] = {
+		model = model,
+		root = root,
+		motors = motors,
+		moveWeight = 0,
+		runWeight = 0,
+		phase = 0,
+		time = math.random() * 10,
+	}
+end
+
+local function untrack(model: Instance)
+	if model:IsA("Model") then
+		animated[model] = nil
+	end
+end
+
+local function step(dt: number)
+	local cfg = Configs.Animation
+	for model, a in animated do
+		if not model.Parent then
+			animated[model] = nil
+			continue
+		end
+		local height = (model:GetAttribute("HeightStuds") :: number?) or 4
+		local k = height / 4
+		local v = a.root.AssemblyLinearVelocity
+		local speed = Vector3.new(v.X, 0, v.Z).Magnitude / k -- fart målt som ved højde 4
+
+		a.moveWeight = approach(a.moveWeight, clamp01((speed - 0.5) / 2), cfg.BlendSpeed, dt)
+		a.runWeight = approach(a.runWeight, clamp01((speed - cfg.WalkRefSpeed) / (cfg.RunRefSpeed - cfg.WalkRefSpeed)), cfg.BlendSpeed, dt)
+		local refSpeed = cfg.WalkRefSpeed + (cfg.RunRefSpeed - cfg.WalkRefSpeed) * a.runWeight
+		local cycle = cfg.WalkCycle + (cfg.RunCycle - cfg.WalkCycle) * a.runWeight
+		a.phase += dt * cycle * math.clamp(speed / refSpeed, 0.6, 1.4) * a.moveWeight
+		a.time += dt
+
+		local idle = DinoPoses.idle(a.time)
+		local walk = DinoPoses.locomotion(a.phase, false)
+		local run = DinoPoses.locomotion(a.phase, true)
+		local pose = DinoPoses.blend(idle, DinoPoses.blend(walk, run, a.runWeight), a.moveWeight)
+
+		for name, motor in a.motors do
+			local ang = pose.joints[name]
+			local rot = if ang then CFrame.fromEulerAnglesXYZ(rad(ang[3]), rad(ang[2]), rad(ang[1])) else CFrame.identity
+			if name == "Krop" then
+				motor.Transform = CFrame.new(0, pose.rootLift * height, 0) * rot
+			else
+				motor.Transform = rot
+			end
+		end
+	end
+end
+
+function DinoAnimator.start()
+	CollectionService:GetInstanceAddedSignal(TAG):Connect(function(m)
+		task.spawn(track, m)
+	end)
+	CollectionService:GetInstanceRemovedSignal(TAG):Connect(untrack)
+	for _, m in CollectionService:GetTagged(TAG) do
+		task.spawn(track, m)
+	end
+	RunService.PreSimulation:Connect(step)
+end
+
+return DinoAnimator

@@ -1,0 +1,91 @@
+--!strict
+-- Stillinger for tobenede dinoer: Stå, Gå og Løb – samme bevægelser som 3D-skillens viser (animationer_tobenet.py).
+-- En stilling er: led-navn -> {z, y, x} i grader (z = op/ned, y = til siden) + RootLift (andel af dinoens højde).
+-- Ren matematik uden Roblox-objekter, så den kan testes for sig selv.
+
+export type Pose = {
+	joints: { [string]: { number } },
+	rootLift: number,
+}
+
+local DinoPoses = {}
+
+local sin, cos, max, abs = math.sin, math.cos, math.max, math.abs
+
+local function newPose(): Pose
+	return { joints = {}, rootLift = 0 }
+end
+
+local function set(p: Pose, name: string, z: number, y: number?, x: number?)
+	p.joints[name] = { z, y or 0, x or 0 }
+end
+
+-- Halen svinger som en bølge, mest ude i spidsen
+local function tail(p: Pose, lift: number, swing: number, t: number, speed: number)
+	set(p, "Hale1", lift, sin(t * speed) * swing)
+	set(p, "Hale2", lift * 0.6, sin(t * speed - 0.6) * swing * 1.3)
+	set(p, "Hale3", lift * 0.4, sin(t * speed - 1.2) * swing * 1.6)
+	set(p, "Hale4", lift * 0.3, sin(t * speed - 1.8) * swing * 2)
+end
+
+-- Benene skiftes: lår frem og tilbage, knæet bøjer, når benet svinger frem
+local function legs(p: Pose, phase: number, swing: number, knee: number)
+	for _, side in { { "V", 0 }, { "H", math.pi } } do
+		local name, offset = side[1] :: string, side[2] :: number
+		local s = sin(phase + offset)
+		local lift = max(0, cos(phase + offset))
+		set(p, "Laar" .. name, swing * s)
+		set(p, "Skinneben" .. name, -knee * lift)
+		set(p, "Fod" .. name, -swing * 0.6 * s + knee * 0.4 * lift)
+	end
+end
+
+-- Stå: langsom vejrtrækning, hovedet kigger lidt rundt, halen svajer
+function DinoPoses.idle(t: number): Pose
+	local p = newPose()
+	local breath = sin(t * 1.6)
+	p.rootLift = breath * 0.006
+	set(p, "Hals", breath * 2)
+	set(p, "Hoved", sin(t * 0.8) * 3, sin(t * 0.5) * 7)
+	set(p, "OverarmV", breath * 4)
+	set(p, "OverarmH", -breath * 4)
+	tail(p, 0, 5, t, 1.1)
+	return p
+end
+
+-- Gå (run = false) eller løb (run = true). phase = benenes fase i radianer
+function DinoPoses.locomotion(phase: number, run: boolean): Pose
+	local p = newPose()
+	local f = phase
+	legs(p, f, if run then 38 else 24, if run then 55 else 30)
+	p.rootLift = abs(cos(f)) * (if run then 0.04 else 0.015) - (if run then 0.03 else 0)
+	set(p, "Krop", (if run then -8 else -2) + sin(f * 2) * (if run then 2 else 1))
+	set(p, "Hals", (if run then 6 else 0) + sin(f * 2 + 0.5) * (if run then 4 else 2))
+	set(p, "Hoved", (if run then 2 else 0) + sin(f * 2 + 1) * (if run then 3 else 2), sin(f) * 3)
+	local arm = sin(f) * (if run then 15 else 8)
+	set(p, "OverarmV", arm)
+	set(p, "OverarmH", -arm)
+	set(p, "UnderarmV", if run then -25 else -10)
+	set(p, "UnderarmH", if run then -25 else -10)
+	tail(p, if run then 8 else 2, if run then 6 else 9, f, 1)
+	return p
+end
+
+-- Bland to stillinger: w = 0 giver a, w = 1 giver b. Led, der mangler i en stilling, står på 0
+function DinoPoses.blend(a: Pose, b: Pose, w: number): Pose
+	local out = newPose()
+	out.rootLift = a.rootLift + (b.rootLift - a.rootLift) * w
+	local zero = { 0, 0, 0 }
+	for name, va in a.joints do
+		local vb = b.joints[name] or zero
+		out.joints[name] = { va[1] + (vb[1] - va[1]) * w, va[2] + (vb[2] - va[2]) * w, va[3] + (vb[3] - va[3]) * w }
+	end
+	for name, vb in b.joints do
+		if not a.joints[name] then
+			out.joints[name] = { vb[1] * w, vb[2] * w, vb[3] * w }
+		end
+	end
+	return out
+end
+
+return DinoPoses
