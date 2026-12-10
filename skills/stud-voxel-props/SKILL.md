@@ -18,7 +18,7 @@ Ejerne valgte stil B ud af fire prøver (A: som dinoerne med farve-støj, B: som
 4. **Tynde ting mindst 2 blokke tykke** (radius ≥ 1 i `capsule`): blade, rødder, stammer, stængler. Ellers hænger blokkene kun sammen på skrå og ser løse ud (bregnen faldt fra hinanden med radius 0,75).
 5. **Én del, ingen led.** Pynt står stille (`statisk`). Intet skjult fyld → færre trekanter.
 6. **Under 2.000 trekanter pr. prop** (skov-sættet: 280–1.500).
-7. **Dinoen går altid gennem pynt** (besluttet 8. dec.). Spilleren går gennem blade, men ikke gennem stammer og store sten: giv dem `fast=[kasser]`.
+7. **Dinoen går altid gennem pynt** (besluttet 8. dec.) – og fra 10. dec. **smadrer** både dinoen og spilleren pynten, de går ind i; den vokser frem igen efter kort tid (se "I Roblox Studio"). `fast=[kasser]` bruges kun af GLB-vejen.
 
 ## Hvad du laver
 For et **sæt** (typisk ét biom) giver `eksporter_saet` i ud-mappen:
@@ -46,12 +46,17 @@ pip install numpy scipy trimesh pillow
 9. **Vis ejerne i Claude Design** (ejernes ønske 10. dec.): læg billederne på et lærred af Design-typen – ét props-ark pr. sæt (kort pr. prop: billede, dansk + engelsk navn, mål i studs, trekanter) plus en tavle med stil-regler og palet. Udgiv 3D-viseren (`<Sæt>.html`) som en side og link til den fra lærredet ("Se dem i 3D"). Theodors første lærred: "Wildwood Forest props". Claude Design kan ikke lave 3D-modellerne – de laves altid med denne skill.
 10. **Læg i kodemappen**, når ejerne beder om det: `test-modeller/props/<sæt>/` (script + GLB'er + `klargoer.luau` + billeder). Commit kun, når de beder om det. Skriv ikke i Obsidian, før ejerne siger til.
 
-## I Roblox Studio
-1. Importer `<Sæt>_props.glb` med **3D Importer** (uploader meshes) → læg resultatet i `ServerStorage` og kald det `<Sæt>_Props_Import`.
-2. Kør `klargoer.luau` én gang (MCP `execute_luau` eller kommandolinjen). Den drejer på samme måde som dinoernes `klargoer.luau` (importeren drejer 180° om lodret akse) og tjekker, at meshes passer sammen (afvigelse < 0,05).
-3. Kopiér skabelonerne fra `ServerStorage.Props.<Sæt>` ud på kortet. **Drej kun i hele 90°-trin og stil dem på hele studs**, så studs flugter med banen. Variation: spejl/drej, ikke skalér (skalering ændrer stud-størrelsen).
-4. Pynt er `Anchored`, `CanCollide = false`, `CanQuery = false`. `Solid`-kasserne har tagget `PropSolid` – dinoens kollision skal ignorere dem (CollisionGroup), så den går igennem.
-5. Upload hver prop én gang og genbrug den (færre draw calls, mindre hukommelse – se Performance og mobil i vidensbasen).
+## I Roblox Studio – som Parts (anbefalet, testet i Wildwood Forest 10. dec.)
+Props bygges af **Parts** med stud-materialet, ikke af importerede meshes: ingen upload, studs flugter med banen, og blokkene kan flyve fra hinanden med fysik.
+1. `python3 scripts/til_parts.py <sæt-script.py> <Sæt> byg_<sæt>_props.luau` → kør filen i Studio (MCP `execute_luau`). Den bygger skabeloner i `ServerStorage.Props.<Sæt>.<Navn>` (Anchored, ingen kollision/query/touch, pivot midt på bunden, `ModelStreamingMode = Atomic`). Den sletter aldrig noget.
+   - Kasse-tricket: blokke INDE i propen kan ikke ses, så de må bruges af alle farver → store kasser. Skov-sættet: træ 76–158 Parts, sten/busk/svamp 21–49, bregne 131. Hold et sæt på ~40 props under ~3.500 Parts.
+2. **Stil dem på kortet** med et tools-script i spillets kode (Wildwood Forest: `tools/placer_props_forest.luau`): flyt den gamle pynt til en backup i ServerStorage (slet ikke), stil props på hele studs og i 90°-trin, **aldrig på stien**, med afstand imellem (færre props er bedre – ejernes ønske), og giv hver prop tagget `SmashableProp`.
+3. **Smadring og genvækst** (spillets kode, `Configs.Props`): `PropService` (server) tjekker 10 gange i sekundet, om en dino (tag `Dino`) eller en spiller er gået IND i en props kasse → attribut `Smashed = true`, propen bliver usynlig og kommer igen efter `RegrowSeconds` (15). `PropSmash` (klient) laver effekten: en lokal kopi svejses i stykker (4×4×4 studs), flyver væk med fysik (kollisionsgruppen `PropDebris`, lette stykker), fader ud efter ~2 sek., og propen vokser op igen med et lille hop.
+4. Tjek i en playtest: løb ind i en prop (smadres, stykker flyver), vent på genvækst, og lad dinoen løbe igennem en busk.
+5. Variation: drej i 90°-trin, ikke skalér (skalering ændrer stud-størrelsen).
+
+### Alternativ: GLB + 3D Importer (ikke testet)
+`eksporter_saet` skriver også `<Sæt>_props.glb` og `klargoer.luau`. Importer GLB'en med 3D Importer, kald den `<Sæt>_Props_Import` i ServerStorage, og kør `klargoer.luau` (drejer 180° ligesom dinoernes, sætter farver, laver `Solid`-kasser med tagget `PropSolid`). Meshes kan ikke falde fra hinanden i stykker, så brug Parts-vejen, når props skal kunne smadres.
 
 ## Paletter
 Skoven (godkendt 10. dec.) står i `PALET` og `ACCENT` i `scripts/proplib.py`: bark `#7a4a26`, blade `#4f9a2a`, gran `#2f7a3a`, bregne `#5aa82e`, sten `#8c8f96` (hver med lys top og mørk bund) + mos, bær, svamp, ved. Paletterne for savanne, snebjerg og vulkan er **ikke besluttet endnu** – foreslå 2–3 hovedfarver pr. biom og spørg ejerne. Farver skal være mættede og lidt mørkere, end man tror (lys og tone mapping bleger dem).
@@ -69,12 +74,14 @@ Skoven (godkendt 10. dec.) står i `PALET` og `ACCENT` i `scripts/proplib.py`: b
 - [ ] Intet hænger kun sammen på skrå; ingen løse blokke; intet svæver; bunden står på y = 0.
 - [ ] Tynde ting (blade, rødder, horn) overlevede oprydningen.
 - [ ] Under 2.000 trekanter pr. prop; `fast`-kasser dækker stammer og store sten.
-- [ ] `klargoer.luau` er skrevet, og hver prop har et engelsk PascalCase-navn.
+- [ ] Hver prop har et engelsk PascalCase-navn, og `til_parts.py` giver et rimeligt antal Parts (træ under ~160).
+- [ ] I Studio: props står på jorden, ikke på stien; smadring og genvækst virker i en playtest; ingen fejl i konsollen.
 
 ## Filer
 - `scripts/proplib.py` – props-biblioteket: `ny`, `voks`, `farver`, `accent`, `zoner`, `prik`, `statisk`, `eksporter_saet` (GLB, klargoer.luau, viser), `PALET`, `ACCENT`.
 - `scripts/eksempel_skov.py` – godkendt skabelon: Wildwood Forest, 8 props.
 - `scripts/billeder.py` – oversigt, spillerens øjne, ét billede pr. prop og et ark.
+- `scripts/til_parts.py` – props som Roblox-Parts: få store kasser pr. prop → Luau-script, der bygger skabeloner i `ServerStorage.Props.<Sæt>`.
 - `scripts/voxlib.py` – samme motor som `stud-voxel-figurer` (former, voxelisering, greedy mesh med UV = 1 stud pr. blok).
 - `assets/saet_skabelon.html` – 3D-viseren for et sæt.
 - `assets/stud_1x1_color.png`, `assets/stud_1x1_normal_opengl.png` – stud-tekstur (MIT, se `LICENSE-dudeax-MIT.txt`).

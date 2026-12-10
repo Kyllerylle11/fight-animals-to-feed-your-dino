@@ -7,6 +7,7 @@ local Configs = {}
 -- Til/fra-flag, så noget kan slås fra i en nødsituation
 Configs.Flags = {
 	DinoFollow = true,
+	PropSmash = true, -- pynt kan smadres og vokser frem igen (PropService/PropSmash)
 }
 
 -- Dinoen, der følger spilleren (DinoController)
@@ -33,6 +34,25 @@ Configs.Animation = {
 	RunRefSpeed = 24, -- fart (ved højde 4), hvor løbe-animationen passer
 	WalkCycle = 4, -- benenes takt i radianer pr. sekund ved gang
 	RunCycle = 8, -- benenes takt ved løb
+}
+
+-- Pynt, der kan smadres (PropService på serveren, PropSmash på klienten). Ejernes ønske 10. dec.:
+-- færre props, "destroy physics", og de kommer igen efter kort tid.
+Configs.Props = {
+	Tag = "SmashableProp", -- CollectionService-tag på hver prop-Model
+	SmashByDino = true, -- dinoen smadrer pynt, den går ind i
+	SmashByPlayer = true, -- spilleren smadrer pynt, han løber ind i
+	CheckInterval = 0.1, -- sekunder mellem tjek (serveren)
+	Inner = 0.6, -- kun den inderste del af propens kasse tæller (0.6 = 60 %), så man skal gå IND i den
+	RegrowSeconds = 15, -- sekunder, før propen vokser frem igen
+	GrowTime = 0.45, -- sekunder, propen vokser op fra næsten ingenting
+	DebrisChunk = 4, -- studs: blokke inden for samme 4x4x4-felt flyver som ét stykke
+	DebrisSpeed = 30, -- studs/sek væk fra den, der smadrede den
+	DebrisUp = 26, -- studs/sek op
+	DebrisSpin = 8, -- radianer/sek (tilfældig rotation)
+	DebrisDensity = 0.3, -- lette stykker, så de ikke skubber spilleren
+	DebrisLife = 2.2, -- sekunder, stykkerne ligger, før de fader ud
+	DebrisFade = 0.6, -- sekunder at fade ud
 }
 
 return Configs
