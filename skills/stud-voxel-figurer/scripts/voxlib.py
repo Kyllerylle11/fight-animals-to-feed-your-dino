@@ -217,13 +217,24 @@ class Figur:
         segs, tris = [], 0
         for k, s in enumerate(self.seg):
             own = vis & (self.owner == k)
-            core = binary_erosion(vis & (self.owner != k), ST, iterations=1)
-            fyld = (s['sdf'] <= 0) & core & ~own
+            # Skjult fyld = delens egen form inde i naboerne, HELT UD TIL OVERFLADEN (ingen erosion), så led-kappen
+            # er en hel kugle om pivot og ikke åbner en revne, når leddet drejer (10. dec.: hul i halen ved sving).
+            # Fyldet får præcis samme farve som naboens voxel samme sted, så de dobbelte flader i hvilestilling er
+            # ens (ingen flimmer), og et drejet led viser samme farver som overfladen i stedet for en fremmed farve.
+            fyld = (s['sdf'] <= 0) & vis & (self.owner != k)
+            if s['parent'] is not None:   # ekstra led-kugle om pivot (radius = afstand til nærmeste tomme voxel)
+                piv_v = np.array(s['pivot'], float) * self.s - self.i0
+                cidx = np.clip(np.floor(piv_v).astype(int), 0, np.array(self.shape) - 1)
+                if vis[tuple(cidx)]:
+                    from scipy.ndimage import distance_transform_edt
+                    if not hasattr(self, '_edt'): self._edt = distance_transform_edt(vis)
+                    r = self._edt[tuple(cidx)]
+                    gx, gy, gz = np.ogrid[:self.shape[0], :self.shape[1], :self.shape[2]]
+                    kugle = ((gx + .5 - piv_v[0]) ** 2 + (gy + .5 - piv_v[1]) ** 2 + (gz + .5 - piv_v[2]) ** 2) <= (r - .5) ** 2
+                    fyld |= kugle & vis & ~own
             Vs = np.zeros_like(self.V); Vs[own] = self.V[own]
             if fyld.any():
-                # fyld får delens mest brugte farve (ses kun når leddet drejer)
-                vals, cnt = np.unique(self.V[own], return_counts=True) if own.any() else (np.array([1]), np.array([1]))
-                Vs[fyld] = vals[np.argmax(cnt)]
+                Vs[fyld] = self.V[fyld]
             nz = np.argwhere(Vs != 0)
             if len(nz) == 0: continue
             lo = np.maximum(nz.min(0) - 1, 0); hi = nz.max(0) + 2
