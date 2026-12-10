@@ -56,7 +56,8 @@ def fang_props(saet_script):
         fn(); F = cap['F']; i0 = [int(v) for v in F.i0]
         bx = [(a + i0[0], b + i0[1], c + i0[2], d + i0[0], e + i0[1], f + i0[2], col) for a, b, c, d, e, f, col in bedste_kasser(F.V)]
         brugte = sorted({b[6] for b in bx}); ny = {c: i + 1 for i, c in enumerate(brugte)}
-        ud[cap['en']] = dict(navn=cap['navn'], pal=[F.pal[c][1] for c in brugte], boxes=[(*b[:6], ny[b[6]]) for b in bx])
+        ud[cap['en']] = dict(navn=cap['navn'], pal=[F.pal[c][1] for c in brugte], neon=[ny[c] for c in brugte if F.pal[c][2]],
+                            boxes=[(*b[:6], ny[b[6]]) for b in bx])
     return ud
 
 
@@ -65,7 +66,8 @@ def luau(props, saet):
     for en, d in props.items():
         pal = ', '.join(f'"{h}"' for h in d['pal'])
         b = ', '.join(str(v) for box in d['boxes'] for v in box)
-        linjer.append(f'\t{en} = {{ pal = {{ {pal} }}, b = {{ {b} }} }}, -- {d["navn"]}: {len(d["boxes"])} Parts')
+        neon = ', '.join(str(i) for i in d.get('neon', []))
+        linjer.append(f'\t{en} = {{ pal = {{ {pal} }}, neon = {{ {neon} }}, b = {{ {b} }} }}, -- {d["navn"]}: {len(d["boxes"])} Parts')
     data = '\n'.join(linjer)
     return f'''--!strict
 -- Bygger props-skabeloner af Parts (skillen stud-voxel-props, stil B). Køres ÉN gang i Studio (MCP execute_luau).
@@ -79,7 +81,8 @@ local MaterialService = game:GetService("MaterialService")
 assert(MaterialService:FindFirstChild("Studs"), "MaterialVariant 'Studs' mangler i MaterialService (se tools/byg_wildwood_forest.luau)")
 
 -- b = x0, y0, z0, x1, y1, z1, farve (7 tal pr. kasse, studs)
-local PROPS: {{ [string]: {{ pal: {{ string }}, b: {{ number }} }} }} = {{
+-- neon = farver, der lyser (Material Neon, ingen studs). Har en prop neon, får den et PointLight i den farve.
+local PROPS: {{ [string]: {{ pal: {{ string }}, neon: {{ number }}, b: {{ number }} }} }} = {{
 {data}
 }}
 
@@ -98,6 +101,7 @@ for name, info in PROPS do
 	model.Name = name
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- hele propen streames på én gang (smadre-effekten kloner den)
 	local b = info.b
+	local lightPart: BasePart? = nil
 	for i = 1, #b, 7 do
 		local x0, y0, z0, x1, y1, z1 = b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5]
 		local p = Instance.new("Part")
@@ -105,8 +109,16 @@ for name, info in PROPS do
 		p.Size = Vector3.new(x1 - x0, y1 - y0, z1 - z0)
 		p.CFrame = CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
 		p.Color = Color3.fromHex(info.pal[b[i + 6]])
-		p.Material = Enum.Material.Plastic
-		p.MaterialVariant = "Studs"
+		if table.find(info.neon, b[i + 6]) then
+			p.Material = Enum.Material.Neon -- lyser, ingen studs
+			p.CastShadow = false
+			if not lightPart or p.Size.Magnitude > lightPart.Size.Magnitude then
+				lightPart = p
+			end
+		else
+			p.Material = Enum.Material.Plastic
+			p.MaterialVariant = "Studs"
+		end
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Anchored = true
@@ -114,6 +126,14 @@ for name, info in PROPS do
 		p.CanQuery = false
 		p.CanTouch = false
 		p.Parent = model
+	end
+	if lightPart then
+		local light = Instance.new("PointLight")
+		light.Color = lightPart.Color
+		light.Range = 18
+		light.Brightness = 1.6
+		light.Shadows = false
+		light.Parent = lightPart
 	end
 	model.WorldPivot = CFrame.new()
 	model:SetAttribute("Prop", name)

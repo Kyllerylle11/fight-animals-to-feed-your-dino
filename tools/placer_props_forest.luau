@@ -8,12 +8,10 @@
 --    buske og lianer på klipperne og bjerget, og sten + buske ved hulen. Hulens lianer, skilt og fakler bliver.
 -- 2. Nye props stilles på steder, hvor den gamle pynt stod (så stien, søen og hulen stadig er fri), med afstand
 --    imellem, i hele studs og drejet i 90°-trin, så studs flugter med banen.
--- 3. Hver prop får tagget "SmashableProp" – PropService (server) og PropSmash (klient) smadrer og genskaber dem.
+-- 3. Props har ingen kollision: spilleren og dinoen går igennem dem (et smadre-system blev prøvet 10. dec. og fjernet).
 
-local CollectionService = game:GetService("CollectionService")
 local ServerStorage = game:GetService("ServerStorage")
 
-local TAG = "SmashableProp"
 local forest = workspace.Map.WildwoodForest
 local templates = ServerStorage:WaitForChild("Props"):WaitForChild("Forest")
 assert(not forest:FindFirstChild("Props"), "Props findes allerede – kør ikke scriptet to gange")
@@ -116,7 +114,6 @@ local function place(name: string, x: number, z: number, r: number): boolean
 	end
 	local m = templates[name]:Clone()
 	m:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, rng:NextInteger(0, 3) * math.pi / 2, 0))
-	CollectionService:AddTag(m, TAG)
 	m.Parent = props
 	table.insert(chosen, { x = x, z = z, r = r })
 	counts[name] = (counts[name] or 0) + 1

@@ -18,7 +18,8 @@ Ejerne valgte stil B ud af fire prøver (A: som dinoerne med farve-støj, B: som
 4. **Tynde ting mindst 2 blokke tykke** (radius ≥ 1 i `capsule`): blade, rødder, stammer, stængler. Ellers hænger blokkene kun sammen på skrå og ser løse ud (bregnen faldt fra hinanden med radius 0,75).
 5. **Én del, ingen led.** Pynt står stille (`statisk`). Intet skjult fyld → færre trekanter.
 6. **Under 2.000 trekanter pr. prop** (skov-sættet: 280–1.500).
-7. **Dinoen går altid gennem pynt** (besluttet 8. dec.) – og fra 10. dec. **smadrer** både dinoen og spilleren pynten, de går ind i; den vokser frem igen efter kort tid (se "I Roblox Studio"). `fast=[kasser]` bruges kun af GLB-vejen.
+7. **Man går igennem pynt** – både dinoen og spilleren (ingen kollision). Et smadre-system blev prøvet 10. dec. og fjernet igen ("dårligt"); det kan laves senere. `fast=[kasser]` bruges kun af GLB-vejen.
+8. **Lys:** flammer/lava/krystaller med `gloed(F, navn, hex)` → Neon uden studs + PointLight i Roblox (fx faklen `Torch`).
 
 ## Hvad du laver
 For et **sæt** (typisk ét biom) giver `eksporter_saet` i ud-mappen:
@@ -50,10 +51,9 @@ pip install numpy scipy trimesh pillow
 Props bygges af **Parts** med stud-materialet, ikke af importerede meshes: ingen upload, studs flugter med banen, og blokkene kan flyve fra hinanden med fysik.
 1. `python3 scripts/til_parts.py <sæt-script.py> <Sæt> byg_<sæt>_props.luau` → kør filen i Studio (MCP `execute_luau`). Den bygger skabeloner i `ServerStorage.Props.<Sæt>.<Navn>` (Anchored, ingen kollision/query/touch, pivot midt på bunden, `ModelStreamingMode = Atomic`). Den sletter aldrig noget.
    - Kasse-tricket: blokke INDE i propen kan ikke ses, så de må bruges af alle farver → store kasser. Skov-sættet: træ 76–158 Parts, sten/busk/svamp 21–49, bregne 131. Hold et sæt på ~40 props under ~3.500 Parts.
-2. **Stil dem på kortet** med et tools-script i spillets kode (Wildwood Forest: `tools/placer_props_forest.luau`): flyt den gamle pynt til en backup i ServerStorage (slet ikke), stil props på hele studs og i 90°-trin, **aldrig på stien**, med afstand imellem (færre props er bedre – ejernes ønske), og giv hver prop tagget `SmashableProp`.
-3. **Smadring og genvækst** (spillets kode, `Configs.Props`): `PropService` (server) tjekker 10 gange i sekundet, om en dino (tag `Dino`) eller en spiller er gået IND i en props kasse → attribut `Smashed = true`, propen bliver usynlig og kommer igen efter `RegrowSeconds` (15). `PropSmash` (klient) laver effekten: en lokal kopi svejses i stykker (4×4×4 studs), flyver væk med fysik (kollisionsgruppen `PropDebris`, lette stykker), fader ud efter ~2 sek., og propen vokser op igen med et lille hop.
-4. Tjek i en playtest: løb ind i en prop (smadres, stykker flyver), vent på genvækst, og lad dinoen løbe igennem en busk.
-5. Variation: drej i 90°-trin, ikke skalér (skalering ændrer stud-størrelsen).
+2. **Stil dem på kortet** med et tools-script i spillets kode (Wildwood Forest: `tools/placer_props_forest.luau`): flyt den gamle pynt til en backup i ServerStorage (slet ikke), stil props på hele studs og i 90°-trin, **aldrig på stien**, med afstand imellem (færre props er bedre – ejernes ønske).
+3. Tjek i Studio med et billede (MCP `screen_capture`), at props står på jorden og ikke på stien.
+4. Variation: drej i 90°-trin, ikke skalér (skalering ændrer stud-størrelsen).
 
 ### Alternativ: GLB + 3D Importer (ikke testet)
 `eksporter_saet` skriver også `<Sæt>_props.glb` og `klargoer.luau`. Importer GLB'en med 3D Importer, kald den `<Sæt>_Props_Import` i ServerStorage, og kør `klargoer.luau` (drejer 180° ligesom dinoernes, sætter farver, laver `Solid`-kasser med tagget `PropSolid`). Meshes kan ikke falde fra hinanden i stykker, så brug Parts-vejen, når props skal kunne smadres.
@@ -75,7 +75,7 @@ Skoven (godkendt 10. dec.) står i `PALET` og `ACCENT` i `scripts/proplib.py`: b
 - [ ] Tynde ting (blade, rødder, horn) overlevede oprydningen.
 - [ ] Under 2.000 trekanter pr. prop; `fast`-kasser dækker stammer og store sten.
 - [ ] Hver prop har et engelsk PascalCase-navn, og `til_parts.py` giver et rimeligt antal Parts (træ under ~160).
-- [ ] I Studio: props står på jorden, ikke på stien; smadring og genvækst virker i en playtest; ingen fejl i konsollen.
+- [ ] I Studio: props står på jorden, ikke på stien; man kan gå igennem dem; ingen fejl i konsollen.
 
 ## Filer
 - `scripts/proplib.py` – props-biblioteket: `ny`, `voks`, `farver`, `accent`, `zoner`, `prik`, `statisk`, `eksporter_saet` (GLB, klargoer.luau, viser), `PALET`, `ACCENT`.

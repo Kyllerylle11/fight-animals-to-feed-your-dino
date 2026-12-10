@@ -29,6 +29,7 @@ PALET = {
     'gran':  ('#2f7a3a', '#4f9e4c', '#22592b'),
     'bregne': ('#5aa82e', '#86cc44', '#3f7f22'),
     'sten':  ('#8c8f96', '#b4b7bd', '#676a72'),
+    'metal': ('#4a4d55', '#6b6f78', '#33353b'),
 }
 ACCENT = {'mos': '#5fa52e', 'baer': '#d8344a', 'svamp': '#d8352a', 'svamp_moerk': '#a8241c', 'prik': '#fff6e6',
           'fod': '#efe2c4', 'fod_moerk': '#cdbd9a', 'ved': '#d9b07a', 'ring': '#b98a52'}
@@ -62,6 +63,12 @@ def farver(F, **par):
 def accent(F, navn):
     """Én accent-farve (fra ACCENT eller hex). Returnerer koden."""
     k = len(F.pal) + 1; F.farve(k, navn, ACCENT.get(navn, navn)); return k
+
+
+def gloed(F, navn, hexfarve):
+    """Lysende farve (neon): flammer, lava, krystaller. Får ingen studs, lyser i viseren og bliver Neon i Roblox
+    (til_parts.py giver propen et PointLight i samme farve)."""
+    k = len(F.pal) + 1; F.farve(k, navn, hexfarve, neon=True); return k
 
 
 def zoner(F, maske, grund, lys, moerk, top=0.55, bund=-0.3):
@@ -111,8 +118,10 @@ def eksporter_saet(props, ud, saet):
 
     def mesh(g):
         rgb = [int(g['color'][i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        neon = bool(g.get('neon'))
         mat = PBRMaterial(name=g['key'], baseColorFactor=rgb + [1.0], roughnessFactor=0.62, metallicFactor=0.0,
-                          baseColorTexture=col, normalTexture=nrm)
+                          baseColorTexture=None if neon else col, normalTexture=None if neon else nrm,
+                          emissiveFactor=rgb if neon else None)
         return trimesh.Trimesh(vertices=np.array(g['pos']).reshape(-1, 3), faces=np.array(g['idx']).reshape(-1, 3),
                                vertex_normals=np.array(g['nrm']).reshape(-1, 3),
                                visual=TextureVisuals(uv=np.array(g['uv']).reshape(-1, 2), material=mat), process=False)

@@ -1,4 +1,4 @@
-"""EKSEMPEL / SKABELON: Wildwood Forest – 8 props i stil B (godkendt af ejerne 10. dec. 2026).
+"""EKSEMPEL / SKABELON: Wildwood Forest – 9 props (8 + fakkel) i stil B (godkendt af ejerne 10. dec. 2026).
 Kør:  python3 eksempel_skov.py <ud-mappe>
 Giver: Forest.json, Forest_props.glb (alle props i én fil), glb/<Navn>.glb, klargoer.luau og Forest.html (3D-viser).
 Kopiér filen til et nyt sæt (fx savanne) og ret FORMER og FARVER. Mål i studs; hver prop står på y = 0, midt i (0, 0).
@@ -6,7 +6,7 @@ Hver prop er en funktion, der returnerer statisk(F, dansk navn, engelsk Roblox-n
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from proplib import ny, voks, farver, accent, zoner, prik, statisk, eksporter_saet, PALET
+from proplib import ny, voks, farver, accent, gloed, zoner, prik, statisk, eksporter_saet, PALET
 
 # ---------------- props ----------------
 def loevtrae():
@@ -96,7 +96,29 @@ def traestub():
     F.mal(top, ved); F.mal(top & (np.abs(r - 1.8) < 0.5), ring)
     return statisk(F, 'Træstub', 'Stump', fast=[(-3, 0, -3, 3, 5, 3)])
 
-PROPS = dict(loevtrae=loevtrae, grantrae=grantrae, kampesten=kampesten, smaasten=smaasten, busk=busk, bregne=bregne, svamp=svamp, traestub=traestub)
+def fakkel():
+    """Fakkel (ejernes ønske 10. dec.), ca. 12 studs høj som hulens gamle fakler: 2x2 træskaft med to metalbånd,
+    en metalskål, der bliver bredere foroven, og en flamme af lysende blokke, der smalner ind til en spids
+    (gul forneden, orange i midten, rød i spidsen) med en lille sideflamme. Kasser i hele studs, så den er skarp."""
+    F = ny((-4, 4, 0, 13, -4, 4)); U = F.union
+    F.del_('Skaft', None, (0, 0, 0), F.rbox((0, 3.5, 0), (1, 3.5, 1), 0.0))                                   # y 0-7
+    F.del_('Metal', 'Skaft', (0, 0, 0), U(F.rbox((0, 1.5, 0), (1.5, 0.5, 1.5), 0.3), F.rbox((0, 4.5, 0), (1.5, 0.5, 1.5), 0.3),
+                                        F.rbox((0, 6.5, 0), (2, 0.5, 2), 0.0), F.rbox((0, 7.5, 0), (3, 0.5, 3), 1.0)))
+    flamme = U(F.rbox((0, 9.0, 0), (2, 1.0, 2), 0.6),            # bred bund (y 8-10), hjørnerne skåret af
+               F.rbox((0, 11.0, 0), (1, 1.0, 1), 0.0),           # smal midte (y 10-12)
+               F.rbox((0, 12.5, 0), (1, 0.5, 1), 0.4),           # spids (y 12-13)
+               F.rbox((1.5, 10.5, -0.5), (0.5, 0.5, 0.5), 0.0))  # lille sideflamme
+    F.del_('Flamme', 'Metal', (0, 0, 0), flamme); F.beskyt(flamme)
+    voks(F, oprydning=False); k = farver(F, bark=PALET['bark'], metal=PALET['metal'])
+    gul, orange, roed = gloed(F, 'flamme_gul', '#ffd23a'), gloed(F, 'flamme_orange', '#ff8a1f'), gloed(F, 'flamme_roed', '#ff4a14')
+    zoner(F, F.er('Skaft'), *k['bark'])
+    zoner(F, F.er('Metal'), *k['metal'], top=0.5, bund=-0.4)
+    fl = F.er('Flamme')
+    F.mal(fl, gul); F.mal(fl & (F.PY > 10.0), orange); F.mal(fl & (F.PY > 12.0), roed)   # gul forneden, rød i spidsen
+    return statisk(F, 'Fakkel', 'Torch')
+
+
+PROPS = dict(loevtrae=loevtrae, grantrae=grantrae, kampesten=kampesten, smaasten=smaasten, busk=busk, bregne=bregne, svamp=svamp, traestub=traestub, fakkel=fakkel)
 
 if __name__ == '__main__':
     ud = sys.argv[1]
