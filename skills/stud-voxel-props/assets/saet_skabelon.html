@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__SAET__ – props</title>
+<meta name="claude:search" content="3D-visning af et sæt pynt/props til et Roblox-spil i stud-voxel-stil: små blokke med firkantede studs og rolige farver, stillet op på en grøn stud-plade med en spiller-figur til størrelse. Man drejer, zoomer og klikker på en prop for at se den tæt på.">
+<style>
+  html,body{margin:0;height:100%;background:#8fd0ff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+  canvas{display:block;width:100%;height:100%}
+  .panel{position:absolute;left:12px;top:12px;max-width:min(440px,calc(100% - 24px));background:rgba(20,28,40,.84);color:#fff;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.4}
+  .panel h1{font-size:16px;margin:0 0 6px}
+  .panel p{margin:4px 0}
+  .knapper{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  button{font:inherit;font-size:13px;min-height:32px;padding:6px 10px;border-radius:7px;border:2px solid #0b1320;background:#4a5566;color:#fff;cursor:pointer}
+  button[aria-pressed="true"]{background:#2f8f3a}
+  button:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D-scene med props"></canvas>
+<div class="panel">
+  <h1>__SAET__ – props (stil B)</h1>
+  <p>1 blok = 1 stud som dinoerne, men rolige farver: lys top, grundfarve, mørk bund.</p>
+  <p style="opacity:.8">Den lille figur er en spiller (5 studs). Klik på en prop for at se den tæt på.</p>
+  <div class="knapper" id="knapper"><button data-v="alle">Alle</button></div>
+  <div class="knapper"><button data-v="spiller">Spillerens øjne</button><button id="drej" aria-pressed="false">Drej rundt</button></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const PROPS = __PROPS__;
+const TEXC = "data:image/png;base64,__TEXC__", TEXN = "data:image/png;base64,__TEXN__";
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.35;
+scene.background = new THREE.Color('#8fd0ff');
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1200);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.autoRotateSpeed = 0.8;
+scene.add(new THREE.HemisphereLight('#cfe9ff', '#5aa83a', 1.0));
+const sun = new THREE.DirectionalLight('#fff4e0', 2.2); sun.position.set(60, 90, 45); sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, {left:-120,right:120,top:120,bottom:-120,near:1,far:400}); scene.add(sun);
+
+const L = new THREE.TextureLoader();
+const tex = (u, srgb) => { const t = L.load(u); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const sC = tex(TEXC, true), sN = tex(TEXN, false);
+const stud = (color, extra={}) => new THREE.MeshStandardMaterial({color, map:sC, normalMap:sN, roughness:0.62, ...extra});
+
+// Græs: skaktern af 8x8 studs i to grønne nuancer, 1 stud pr. tekstur-felt (som banen)
+function quads(list){ const p=[],n=[],u=[],i=[]; for (const [x,z,w,d] of list){ const b=p.length/3;
+  p.push(x,0,z, x,0,z+d, x+w,0,z+d, x+w,0,z); n.push(0,1,0,0,1,0,0,1,0,0,1,0); u.push(x,z, x,z+d, x+w,z+d, x+w,z); i.push(b,b+1,b+2,b,b+2,b+3);}
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); g.setIndex(i); return g; }
+const lys=[], mork=[]; for (let x=-160; x<160; x+=8) for (let z=-160; z<160; z+=8) (((x+z)/8)%2===0 ? lys : mork).push([x,z,8,8]);
+const jord = [];
+for (const [arr, col] of [[lys,'#7ccf45'],[mork,'#62b836']]) { const m = new THREE.Mesh(quads(arr), stud(col, {roughness:0.85})); m.receiveShadow = true; scene.add(m); jord.push(m); }
+
+function propMesh(model){
+  const grp = new THREE.Group();
+  for (const s of model.segments) for (const m of s.meshes) { const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos,3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.nrm,3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv,2)); g.setIndex(m.idx);
+    const me = new THREE.Mesh(g, stud(m.color)); me.castShadow = me.receiveShadow = true; grp.add(me); }
+  return grp;
+}
+function spiller(){ const g = new THREE.Group(); const box = (w,h,d,x,y,z,c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshStandardMaterial({color:c, roughness:.6})); m.position.set(x,y,z); m.castShadow = true; g.add(m); };
+  box(.9,2,1,0,1,-.5,'#2b3d6b'); box(.9,2,1,0,1,.5,'#2b3d6b'); box(1,2,2,0,3,0,'#3a8ee8'); box(1,2,1,0,3,-1.5,'#f2c94c'); box(1,2,1,0,3,1.5,'#f2c94c'); box(1.15,1.15,1.15,0,4.6,0,'#f2c94c'); return g; }
+
+// Stil props op i rækker (største først i hver række), med 8 studs luft
+const keys = Object.keys(PROPS); const perRow = Math.ceil(Math.sqrt(keys.length * 1.6));
+const rows = []; for (let i = 0; i < keys.length; i += perRow) rows.push(keys.slice(i, i + perRow));
+const VIEWS = {}; const props = {}; let z = 0; const rowZ = [];
+for (const row of rows) { const depth = Math.max(...row.map(k => PROPS[k].size[2])); const width = row.reduce((a, k) => a + PROPS[k].size[0] + 8, -8);
+  let x = -width / 2; z += depth / 2; rowZ.push(z);
+  for (const k of row) { const P = PROPS[k], sz = P.size; const m = propMesh(P); const cx = x + sz[0] / 2; m.position.set(cx, 0, z); scene.add(m); props[k] = m;
+    const d = Math.max(sz[0], sz[1], sz[2]); VIEWS[k] = [[cx + d*0.9, sz[1]*0.55 + d*0.55, z + d*1.25], [cx, sz[1]*0.45, z]];
+    const b = document.createElement('button'); b.dataset.v = k; b.textContent = P.navn || k; document.getElementById('knapper').appendChild(b);
+    x += sz[0] + 8; }
+  z += depth / 2 + 10; }
+const midZ = z / 2; for (const k in props) props[k].position.z -= midZ; for (const k in VIEWS) { VIEWS[k][0][2] -= midZ; VIEWS[k][1][2] -= midZ; }
+const span = Math.max(z, ...rows.map(r => r.reduce((a, k) => a + PROPS[k].size[0] + 8, 0)));
+VIEWS.alle = [[0, span*0.62, span*0.95], [0, 6, 0]];
+const sp = spiller(); sp.position.set(-6, 0, z / 2 - 4); sp.rotation.y = -0.5; scene.add(sp);   // foran forreste række
+VIEWS.spiller = [[sp.position.x - 4, 5.2, sp.position.z + 30], [sp.position.x + 4, 8, sp.position.z - 10]];
+
+function view(v){ for (const k in props) props[k].visible = !window.__alene || v === 'alle' || v === 'spiller' || v === k;
+  const [p,t] = VIEWS[v]; camera.position.set(...p); controls.target.set(...t); controls.update();
+  document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v===v))); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) view(b.dataset.v); });
+document.getElementById('drej').addEventListener('click', e => { controls.autoRotate = !controls.autoRotate; e.target.setAttribute('aria-pressed', String(controls.autoRotate)); });
+window.__view = view; window.__navne = keys; view('alle');
+// Én prop alene med gennemsigtig baggrund (billeder.py: til Claude Design / shop)
+window.__enkelt = (k) => { window.__alene = true; scene.background = null; renderer.setClearAlpha(0); for (const m of jord) m.visible = false; sp.visible = false; view(k); };
+function resize(){ renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+window.__ready = true;
+</script>
+</body>
+</html>
