@@ -15,6 +15,7 @@ Resultatet er:
 - `led.json` – hver dels forælder og omdrejningspunkt (i studs).
 - `<navn>.html` – 3D-viser (dreje, zoome, guld/is-variant, "Vis led").
 - `<navn>.json` – rå modeldata.
+- Vækst-stadier (Baby, Teen, Mega, Titan) og shop-/index-billeder med gennemsigtig baggrund.
 
 ## Opsætning (én gang)
 ```
@@ -29,19 +30,28 @@ pip install numpy scipy trimesh pillow
 4. **Voxeliser** med `F.voxeliser(bloed=('Hals','Hale1'))`.
 5. **Mal farver** efter flade-retning (afsnit "Farver").
 6. **Pixel-detaljer**: øjne, mund, næsebor, rygkam (afsnit "Ansigt").
-7. **Byg og eksporter**: `python3 din_fil.py <ud-mappe>`.
+7. **Byg og eksporter**: `python3 din_fil.py <ud-mappe> [stadie]` (stadie: boss, baby, teen, mega, titan eller `alle`).
 8. **Tjek med øjnene** – altid: `python3 scripts/tjek.py <ud-mappe>/<navn>.html <ud-mappe>/tjek` og SE billederne (vinkler + led-test). Ret og kør igen, til tjeklisten nederst er opfyldt. Mindst 2 runder er normalt.
-9. **Aflever**: vis viseren (udgiv den som artifact/side, hvis du kan) og et skærmbillede. Læg GLB + led.json i kodemappen under `test-modeller/<navn>/`, når ejerne beder om det. Commit kun, når de beder om det. Skriv ikke i Obsidian, før ejerne siger til.
+9. **Shop-billeder** (hvis figuren skal i shop, index eller æg-odds): `python3 scripts/shopbillede.py <ud-mappe>/<navn>.html <navn>.png` → 512×512 PNG med gennemsigtig baggrund. I vaulten er det besluttet, at billederne i shoppen tages fra 3D-modellerne.
+10. **Aflever**: vis viseren (udgiv den som artifact/side, hvis du kan) og et skærmbillede. Læg GLB + led.json i kodemappen under `test-modeller/<navn>/`, når ejerne beder om det. Commit kun, når de beder om det. Skriv ikke i Obsidian, før ejerne siger til.
 
 ## Opløsning (SKALA = voxels pr. design-enhed)
-Design-enheder er "studs ved skala 1". Skabelonen er ~71 design-enheder lang.
-| Figur | SKALA | Ca. længde i voxels |
-|---|---|---|
-| Baby/starter (lille, få detaljer) | 0.5–0.7 | 35–50 |
-| Almindelig dino/dyr | 0.9–1.0 | 60–70 |
-| **Boss (ejernes valg 10. dec.)** | **1.2** | **~88** |
-| Titan/slutboss | 1.3–1.5 | 95–110 |
-Højere skala = flere og mindre blokke = flere trekanter. Hold dig under ~20k trekanter pr. figur (Roblox: ca. 20k pr. mesh via 3D-importer, 10k via Asset Manager; vi har mange små meshes, så det er sjældent et problem).
+Design-enheder er "studs ved skala 1". Skabelonen er ~71 design-enheder lang. Ejerne vil have MANGE små blokke (10. dec.: "endnu flere voxels").
+| Figur / stadie | SKALA | Ca. længde | Ca. trekanter |
+|---|---|---|---|
+| Baby | 0.8 | ~59 voxels | ~5k |
+| Teen | 1.05 | ~77 | ~8k |
+| Mega | 1.35 | ~101 | ~13k |
+| **Boss (standard)** | **1.5** | **~112** | **~16k** |
+| Titan | 1.6 | ~121 | ~18k |
+Hold dig under ~20k trekanter pr. figur. Det er summen; hver mesh (del × farve) er langt under Roblox' grænse (ca. 20k via 3D-importer, 10k via Asset Manager).
+
+## Vækst-stadier (Baby → Teen → Mega → Titan)
+Samme art, samme farver og samme led – så animationer virker på alle fire. Skabelonens `STADIER` styrer:
+- `skala` (flere voxels pr. trin), `hoved` (baby lidt større hoved, 1.25), `horn` (hornlængde 0.35 → 1.3),
+- `plader` (rygplader: ingen på baby, tættere på titan), `laarstriber`, `neon` (Titan får lysende øjne).
+- Hovedet skaleres om sit led-punkt med `P()`/`R()`, så halsen stadig passer. Øjet bliver større ved høj skala.
+Kør `python3 din_fil.py <ud> alle` for alle fire i undermapper. Tjek dem side om side med shop-billederne: hvert trin skal se tydeligt større og vildere ud end det forrige.
 
 ## Former og proportioner (vigtigst for animation)
 Hver del er sin egen SDF-form (`ellipsoid`, `capsule`, `rbox`, `sphere`) med `F.del_(navn, forælder, pivot, sdf)`.
@@ -76,7 +86,11 @@ Hver del er sin egen SDF-form (`ellipsoid`, `capsule`, `rbox`, `sphere`) med `F.
 - Valgt: **stive dele + Motor6D** (passer til blok-stil, billigt). Skinning (bones) er muligt, fordi Roblox binder led ved navn i samme Model, men koster ~10–15 % ekstra GPU og har kendte fejl med flere meshes på ét skelet.
 - I Roblox: én Model pr. led-del (farve-MeshParts svejset til en "del-rod"), Motor6D mellem del-rødderne i pivot-punkterne fra `led.json`. Del-navne = led-navne.
 - Animationstest uden Roblox: HTML-side med three.js + GLTFLoader, drej nodene ved navn (kun rotation). GLB-farver er sRGB-værdier → kald `material.color.convertSRGBToLinear()` ved indlæsning, ellers bliver de blege.
-- **Ikke testet i Roblox endnu**: import af GLB med UV uden for 0–1 (studs gentages, 1 pr. voxel) og stud-SurfaceAppearance. Test på en enkelt del først og fortæl ejerne resultatet.
+- **Testet i Roblox Studio 10. dec.** (EditableMesh + SurfaceAppearance, bossens hoved):
+  - ✅ UV uden for 0–1 gentages: præcis 1 stud pr. voxel, flugter med kanterne. Metoden virker.
+  - ✅ `SurfaceAppearance.Color` farver den hvide stud-tekstur (én tekstur til alle farver).
+  - ⚠️ Med standard-lys (Ambient 70,70,70, Brightness 3) ser studs flade ud, hvis man kun bruger normalkortet. Brug farvekortet med bagt skygge (AO) – `assets/stud_1x1_color.png` har det. Ser studsene fordybede ud i stedet for hævede, så vend den grønne kanal i normalkortet.
+  - ⚠️ Meshes lavet med EditableMesh i Studio gemmes IKKE med placen. Til spillet: importer GLB'en med 3D Importer (uploader meshes). Om importeren accepterer UV uden for 0–1, er ikke testet endnu – test med én del først. Virker det ikke: del store flader op eller bag studs ind i et farvekort pr. del.
 
 ## Tjekliste (gå den igennem på billederne fra tjek.py)
 - [ ] Studs: præcis 1 pr. voxel, flugter med kanterne, ingen halve studs.
@@ -90,7 +104,8 @@ Hver del er sin egen SDF-form (`ellipsoid`, `capsule`, `rbox`, `sphere`) med `F.
 
 ## Filer
 - `scripts/voxlib.py` – biblioteket (Figur: former, dele, voxeliser, mal, oje, mund, hul, rygkam, byg; eksporter; viser).
-- `scripts/eksempel_ceratosaurus.py` – godkendt boss-skabelon (SKALA 1.2, 18 led).
+- `scripts/eksempel_ceratosaurus.py` – godkendt boss-skabelon (SKALA 1.5, 18 led, vækst-stadier).
+- `scripts/shopbillede.py` – shop-/index-billede (PNG, gennemsigtig baggrund).
 - `scripts/tjek.py` – skærmbilleder + led-test (`--three-lokalt <node_modules/three>` hvis jsdelivr ikke kan nås).
 - `assets/stud_1x1_color.png`, `assets/stud_1x1_normal_opengl.png` – stud-tekstur (MIT, se `LICENSE-dudeax-MIT.txt`), 1 stud pr. billede.
 - `assets/viser_skabelon.html` – 3D-viseren.

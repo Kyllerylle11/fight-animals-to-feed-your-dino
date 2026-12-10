@@ -1,76 +1,110 @@
-"""SKABELON: Ceratosaurus (boss) – sur, delt i 18 led, klar til animation.
-Kopiér filen, omdøb, og ret former/farver/detaljer til den nye figur. Kør:  python3 eksempel_ceratosaurus.py <ud-mappe>
-Design-enheder: kroppen ~71 lang. SKALA = voxels pr. design-enhed (1.2 = lidt flere voxels end v1)."""
+"""SKABELON: Ceratosaurus – sur, delt i 18 led, klar til animation, med vækst-stadier.
+Kør:  python3 eksempel_ceratosaurus.py <ud-mappe> [stadie]
+      stadie = boss (standard) | baby | teen | mega | titan | alle   ('alle' = de 4 vækst-stadier i undermapper)
+Kopiér filen til en ny figur og ret FORMER, FARVER og DETALJER. Design-enheder: kroppen ~71 lang.
+
+VÆKST-STADIER (samme art, samme farver; mere detalje og flere voxels for hvert trin):
+  baby  – færre voxels, lidt større hoved, små horn, ingen rygplader, ingen striber på lår
+  teen  – mellem
+  mega  – fulde horn, rygplader, striber
+  titan – flest voxels, store horn, tættere rygplader, NEON-øjne
+  boss  – som titan uden neon (bossen man kæmper mod)"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from voxlib import Figur, eksporter
 
-SKALA = 1.2
-F = Figur(bounds=(-27, 58, 0, 44, -12, 13), scale=SKALA)
-U = F.union
+STADIER = {  # skala = voxels pr. design-enhed (flere voxels = højere), hoved = hovedets størrelse, horn = hornlængde
+    'baby':  dict(skala=0.8,  hoved=1.25, horn=0.35, plader=0,  laarstriber=False, neon=False),
+    'teen':  dict(skala=1.05, hoved=1.1,  horn=0.7,  plader=3,  laarstriber=True,  neon=False),
+    'mega':  dict(skala=1.35, hoved=1.0,  horn=1.0,  plader=2,  laarstriber=True,  neon=False),
+    'titan': dict(skala=1.6,  hoved=1.0,  horn=1.3,  plader=2,  laarstriber=True,  neon=True),
+    'boss':  dict(skala=1.5,  hoved=1.0,  horn=1.0,  plader=2,  laarstriber=True,  neon=False),
+}
 
-# ---------- 1. FORMER: én SDF pr. stiv del. Barnet starter INDE i forælderen med rund ende ved pivot ----------
-F.del_('Krop', None, (19, 21, 0), F.ellipsoid((19, 22, 0), (12.5, 8.0, 6.8)))
-F.del_('Hals', 'Krop', (29.5, 24.5, 0), F.capsule((29.5, 24.5, 0), (36.5, 29.5, 0), 4.0, 3.4))        # slank hals = let at animere
-HORN = U(F.capsule((48.2, 33.6, 0), (49.4, 39.8, 0), 1.6, .5), F.capsule((47.2, 33.6, 0), (48.6, 37.8, 0), 1.2, .5),
-         F.capsule((42.2, 35.6, -2.9), (43.6, 38.8, -3.7), 1.1, .4), F.capsule((42.2, 35.6, 2.9), (43.6, 38.8, 3.7), 1.1, .4))
-BRYN = U(F.rbox((43.8, 35.3, -3.3), (2.7, .75, .9), .3, rotz=-15), F.rbox((43.8, 35.3, 3.3), (2.7, .75, .9), .3, rotz=-15))
-F.del_('Hoved', 'Hals', (37, 30, 0), U(F.rbox((42.5, 32.2, 0), (5.8, 3.6, 3.7), 1.5),         # kranie (~1/4 af længden)
-                                       F.rbox((49.5, 31.4, 0), (3.4, 2.7, 2.9), 1.1, rotz=-4),  # snude
-                                       F.sphere((37.5, 30.5, 0), 3.4),                         # led-kappe
-                                       HORN, BRYN))
-F.del_('Kaebe', 'Hoved', (39, 29.4, 0), U(F.rbox((45.0, 28.4, 0), (6.6, 1.25, 3.0), .8, rotz=-3), F.sphere((39.2, 29.0, 0), 2.0)))
-F.del_('Hale1', 'Krop', (8, 22.5, 0), F.capsule((8, 22.5, 0), (0, 21.8, 0), 5.6, 4.3))
-F.del_('Hale2', 'Hale1', (0, 21.8, 0), F.capsule((0, 21.8, 0), (-8, 21.4, 0), 4.3, 3.0))
-F.del_('Hale3', 'Hale2', (-8, 21.4, 0), F.capsule((-8, 21.4, 0), (-15.5, 21.9, 0), 3.0, 1.8))
-F.del_('Hale4', 'Hale3', (-15.5, 21.9, 0), F.capsule((-15.5, 21.9, 0), (-23, 23.0, 0), 1.8, 0.8))
-TYNDT = []
-for side, S in ((-1, 'V'), (1, 'H')):
-    z = side * 5.6
-    F.del_(f'Laar{S}', 'Krop', (19, 20, z), U(F.ellipsoid((19.5, 16, z), (5.0, 6.4, 2.9)), F.sphere((19, 19.5, z), 3.2)))
-    F.del_(f'Skinneben{S}', f'Laar{S}', (20.5, 11, z), F.capsule((20.5, 11, z), (17.6, 4.6, z), 2.2, 1.8))
-    fod = U(F.capsule((17.6, 4.6, z), (19.2, 1.6, z), 1.8, 1.6), F.rbox((20.6, 1.3, z), (3.6, 1.3, 2.1), .6),
-            *[F.capsule((22, 1.3, z + dz), (25.6, 1.0, z + dz * 1.25), .95, .7) for dz in (-1.6, 0, 1.6)])   # 3 tæer fast i foden
-    F.del_(f'Fod{S}', f'Skinneben{S}', (17.6, 4.6, z), fod)
-    oa = F.capsule((28.2, 19.6, side * 3.4), (30.8, 16.2, side * 5.2), 1.6, 1.3)                         # starter inde i kroppen
-    ua = U(F.capsule((30.8, 16.2, side * 5.2), (33.6, 17.0, side * 5.4), 1.25, 1.0),
-           F.capsule((33.6, 17.0, side * 5.0), (35.3, 15.8, side * 4.8), .6, .45), F.capsule((33.6, 17.0, side * 5.8), (35.3, 15.8, side * 6.1), .6, .45))
-    F.del_(f'Overarm{S}', 'Krop', (28.2, 19.6, side * 3.4), oa)
-    F.del_(f'Underarm{S}', f'Overarm{S}', (30.8, 16.2, side * 5.2), ua)
-    TYNDT += [fod, oa, ua]
-F.beskyt(U(HORN, *TYNDT))                       # tynde ting overlever oprydningen
+def byg(stadie='boss'):
+    st = STADIER[stadie]
+    F = Figur(bounds=(-27, 64, 0, 50, -13, 14), scale=st['skala'])
+    U = F.union
+    # hovedet skaleres om sit led (37, 30): P() flytter et punkt, R() en radius
+    hk, HP = st['hoved'], (37.0, 30.0)
+    P = lambda x, y, z=0.0: (HP[0] + (x - HP[0]) * hk, HP[1] + (y - HP[1]) * hk, z * hk)
+    R = lambda r: r * hk
+    def horn(base, tip, r0, r1):    # horn vokser med stadiet (længde fra basen)
+        b = P(*base); t = P(*tip); k = st['horn']
+        return F.capsule(b, tuple(b[i] + (t[i] - b[i]) * k for i in range(3)), R(r0), R(r1))
 
-# ---------- 2. VOXELS ----------
-F.voxeliser(bloed=('Hals', 'Hale1'), k=2.0)    # blødt kun krop/hals/hale
+    # ---------- 1. FORMER: én SDF pr. stiv del; barnet starter INDE i forælderen med rund ende ved pivot ----------
+    F.del_('Krop', None, (19, 21, 0), F.ellipsoid((19, 22, 0), (12.5, 8.0, 6.8)))
+    F.del_('Hals', 'Krop', (29.5, 24.5, 0), F.capsule((29.5, 24.5, 0), (36.5, 29.5, 0), 4.0, 3.4))      # slank hals = let at animere
+    HORN = U(horn((48.2, 33.6, 0), (49.4, 39.8, 0), 1.6, .5), horn((47.2, 33.6, 0), (48.6, 37.8, 0), 1.2, .5),
+             horn((42.2, 35.6, -2.9), (43.6, 38.8, -3.7), 1.1, .4), horn((42.2, 35.6, 2.9), (43.6, 38.8, 3.7), 1.1, .4))
+    BRYN = U(F.rbox(P(43.8, 35.3, -3.3), (R(2.7), R(.75), R(.9)), R(.3), rotz=-15), F.rbox(P(43.8, 35.3, 3.3), (R(2.7), R(.75), R(.9)), R(.3), rotz=-15))
+    F.del_('Hoved', 'Hals', (37, 30, 0), U(F.rbox(P(42.5, 32.2), (R(5.8), R(3.6), R(3.7)), R(1.5)),        # kranie (~1/4 af længden)
+                                           F.rbox(P(49.5, 31.4), (R(3.4), R(2.7), R(2.9)), R(1.1), rotz=-4),  # snude
+                                           F.sphere(P(37.5, 30.5), R(3.4)),                                # led-kappe
+                                           HORN, BRYN))
+    F.del_('Kaebe', 'Hoved', (39, 29.4, 0), U(F.rbox(P(45.0, 28.4), (R(6.6), R(1.25), R(3.0)), R(.8), rotz=-3), F.sphere(P(39.2, 29.0), R(2.0))))
+    F.del_('Hale1', 'Krop', (8, 22.5, 0), F.capsule((8, 22.5, 0), (0, 21.8, 0), 5.6, 4.3))
+    F.del_('Hale2', 'Hale1', (0, 21.8, 0), F.capsule((0, 21.8, 0), (-8, 21.4, 0), 4.3, 3.0))
+    F.del_('Hale3', 'Hale2', (-8, 21.4, 0), F.capsule((-8, 21.4, 0), (-15.5, 21.9, 0), 3.0, 1.8))
+    F.del_('Hale4', 'Hale3', (-15.5, 21.9, 0), F.capsule((-15.5, 21.9, 0), (-23, 23.0, 0), 1.8, 0.8))
+    TYNDT = []
+    for side, S in ((-1, 'V'), (1, 'H')):
+        z = side * 5.6
+        F.del_(f'Laar{S}', 'Krop', (19, 20, z), U(F.ellipsoid((19.5, 16, z), (5.0, 6.4, 2.9)), F.sphere((19, 19.5, z), 3.2)))
+        F.del_(f'Skinneben{S}', f'Laar{S}', (20.5, 11, z), F.capsule((20.5, 11, z), (17.6, 4.6, z), 2.2, 1.8))
+        fod = U(F.capsule((17.6, 4.6, z), (19.2, 1.6, z), 1.8, 1.6), F.rbox((20.6, 1.3, z), (3.6, 1.3, 2.1), .6),
+                *[F.capsule((22, 1.3, z + dz), (25.6, 1.0, z + dz * 1.25), .95, .7) for dz in (-1.6, 0, 1.6)])   # 3 tæer fast i foden
+        F.del_(f'Fod{S}', f'Skinneben{S}', (17.6, 4.6, z), fod)
+        oa = F.capsule((28.2, 19.6, side * 3.4), (30.8, 16.2, side * 5.2), 1.6, 1.3)                         # starter inde i kroppen
+        ua = U(F.capsule((30.8, 16.2, side * 5.2), (33.6, 17.0, side * 5.4), 1.25, 1.0),
+               F.capsule((33.6, 17.0, side * 5.0), (35.3, 15.8, side * 4.8), .6, .45), F.capsule((33.6, 17.0, side * 5.8), (35.3, 15.8, side * 6.1), .6, .45))
+        F.del_(f'Overarm{S}', 'Krop', (28.2, 19.6, side * 3.4), oa)
+        F.del_(f'Underarm{S}', f'Overarm{S}', (30.8, 16.2, side * 5.2), ua)
+        TYNDT += [fod, oa, ua]
+    F.beskyt(U(HORN, *TYNDT))                   # tynde ting overlever oprydningen
 
-# ---------- 3. FARVER (mal efter flade-retning: ny < 0 = underside, ny > 0 = top) ----------
-for kode, navn, hx in [(1, 'rodbrun', '#8a3b22'), (2, 'striber', '#3a1a12'), (3, 'bug', '#e6cc98'), (4, 'top', '#a64a28'),
-                       (5, 'horn', '#f28c28'), (6, 'klo', '#4a3a33'), (7, 'mund', '#5a1620'), (8, 'tand', '#fff3d6'),
-                       (9, 'oje', '#ffd23a'), (10, 'pupil', '#120a08'), (11, 'bryn', '#2a120c')]:
-    F.farve(kode, navn, hx)
-F.koder = {'E': 9, 'P': 10, 'B': 11}
-F.mal(F.solid, 1)
-krop = F.er('Krop', 'Hals', 'Hale')
-F.mal((krop | F.er('Kaebe')) & (F.ny < -0.28), 3)                       # lys bug/hals/kæbe-underside
-F.mal(F.er('Kaebe') & (F.ny < 0.3), 3)
-F.mal((krop | F.er('Hoved')) & (F.ny > 0.8), 4)                         # lys top (3. nuance = dybde)
-F.mal((krop | F.er('Hoved', 'Laar')) & F.striber(4.0) & (F.ny > 0.1 + 0.4 * F.stoej()) & (F.V != 3), 2)   # pixel-striber
-F.mal((HORN <= 0.35) & (F.PY > 33.5), 5)
-F.mal((BRYN <= 0) & (HORN > 0.35), 11)                                  # brynkam = sur
-F.mal(F.er('Fod') & (F.PX > 25.0), 6)                                   # kun klo-spidser
-F.mal(F.er('Underarm') & (F.PX > 34.8), 6)
-mundzone = (F.PX > 40.5) & (abs(F.PZ) < 2.6)
-F.mal(F.er('Hoved') & (F.ny < -0.5) & mundzone, 7)                      # gane (ses når kæben åbner)
-F.mal(F.er('Kaebe') & (F.ny > 0.5) & mundzone, 7)                       # tunge
+    # ---------- 2. VOXELS ----------
+    F.voxeliser(bloed=('Hals', 'Hale1'), k=2.0)
 
-# ---------- 4. PIXEL-DETALJER (voxel-enheder) ----------
-F.mund(y=29.6, x_fra=41, x_til=52, mund=7, tand=8, front_fra=50)        # overtænder sidder på Hoved -> munden kan åbne
-F.oje(45.5, 33.5, ['BEPEE', '.EPEE'])                                   # lille, sænket, lodret pupil, bryn tynger forreste pixel
-F.hul(51.5, 32.5, 7)                                                    # næsebor
-F.rygkam(-17, 36, hver=2, kode=2)                                       # knogleplader langs ryggen
+    # ---------- 3. FARVER ----------
+    for kode, navn, hx in [(1, 'rodbrun', '#8a3b22'), (2, 'striber', '#3a1a12'), (3, 'bug', '#e6cc98'), (4, 'top', '#a64a28'),
+                           (5, 'horn', '#f28c28'), (6, 'klo', '#4a3a33'), (7, 'mund', '#5a1620'), (8, 'tand', '#fff3d6'),
+                           (10, 'pupil', '#120a08'), (11, 'bryn', '#2a120c')]:
+        F.farve(kode, navn, hx)
+    F.farve(9, 'oje', '#ffd23a', neon=st['neon'])
+    F.koder = {'E': 9, 'P': 10, 'B': 11}
+    F.mal(F.solid, 1)
+    krop = F.er('Krop', 'Hals', 'Hale')
+    F.mal((krop | F.er('Kaebe')) & (F.ny < -0.28), 3)
+    F.mal(F.er('Kaebe') & (F.ny < 0.3), 3)
+    F.mal((krop | F.er('Hoved')) & (F.ny > 0.8), 4)
+    stribedele = krop | F.er('Hoved') | (F.er('Laar') if st['laarstriber'] else False)
+    F.mal(stribedele & F.striber(4.0) & (F.ny > 0.1 + 0.4 * F.stoej()) & (F.V != 3), 2)
+    F.mal((HORN <= 0.35) & (F.PY > P(0, 33.5)[1]), 5)
+    F.mal((BRYN <= 0) & (HORN > 0.35), 11)
+    F.mal(F.er('Fod') & (F.PX > 25.0), 6)
+    F.mal(F.er('Underarm') & (F.PX > 34.8), 6)
+    mundzone = (F.PX > P(40.5, 0)[0]) & (abs(F.PZ) < R(2.6))
+    F.mal(F.er('Hoved') & (F.ny < -0.5) & mundzone, 7)
+    F.mal(F.er('Kaebe') & (F.ny > 0.5) & mundzone, 7)
 
-# ---------- 5. BYG + EKSPORT ----------
-model = F.byg('Ceratosaurus (boss)')
-ud = sys.argv[1] if len(sys.argv) > 1 else 'ud_ceratosaurus'
-eksporter(model, ud, 'ceratosaurus')
-print(f"voxels {model['voxels']}  størrelse {model['size']}  trekanter {model['tris']}  dele {len(model['segments'])}  -> {ud}/")
+    # ---------- 4. PIXEL-DETALJER (voxel-enheder) ----------
+    mx = P(52, 29.6)
+    F.mund(y=mx[1], x_fra=P(41, 0)[0], x_til=mx[0], mund=7, tand=8, front_fra=P(50, 0)[0])
+    oje = ['BEPEE', '.EPEE'] if st['skala'] < 1.3 else ['BBEPEE', 'BEEPEE', '.EEPEE']   # større øje ved flere voxels
+    ex = P(45.5, 33.5); F.oje(ex[0], ex[1], oje)
+    nb = P(51.5, 32.5); F.hul(nb[0], nb[1], 7)
+    if st['plader']: F.rygkam(-17, 36, hver=st['plader'], kode=2)
+
+    navn = 'Ceratosaurus' + ('' if stadie == 'boss' else f' ({stadie})')
+    return F.byg(navn)
+
+if __name__ == '__main__':
+    ud = sys.argv[1] if len(sys.argv) > 1 else 'ud_ceratosaurus'
+    stadie = sys.argv[2] if len(sys.argv) > 2 else 'boss'
+    for s in (['baby', 'teen', 'mega', 'titan'] if stadie == 'alle' else [stadie]):
+        model = byg(s)
+        mappe = os.path.join(ud, s) if stadie == 'alle' else ud
+        eksporter(model, mappe, 'ceratosaurus' + ('' if s == 'boss' else '_' + s))
+        print(f"{s:6s} voxels {model['voxels']:6d}  størrelse {model['size']}  trekanter {model['tris']:6d}  -> {mappe}/")

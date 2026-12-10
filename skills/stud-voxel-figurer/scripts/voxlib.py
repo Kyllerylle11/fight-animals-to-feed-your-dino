@@ -95,8 +95,9 @@ class Figur:
         return self
 
     # ---------------- farver ----------------
-    def farve(self, kode, navn, hexfarve):
-        self.pal[kode] = (navn, hexfarve)
+    def farve(self, kode, navn, hexfarve, neon=False):
+        """neon=True: lyser (øjne på Titan, magi) og får ingen studs."""
+        self.pal[kode] = (navn, hexfarve, neon)
     def er(self, *dele):
         """Maske: voxels der ejes af de nævnte dele (navne eller præfiks, fx 'Hale' rammer Hale1..4)."""
         idx = [i for i, n in enumerate(self.names) if any(n == d or n.startswith(d) for d in dele)]
@@ -233,7 +234,7 @@ class Figur:
                 p, n, u, i = self.quads(qs)
                 P = np.array(p, float).reshape(-1, 3) + (lo + self.i0) - piv
                 t = len(i) // 3; tris += t
-                meshes.append(dict(key=self.pal[c][0], color=self.pal[c][1], pos=P.round(4).ravel().tolist(),
+                meshes.append(dict(key=self.pal[c][0], color=self.pal[c][1], neon=bool(self.pal[c][2]), studs=not self.pal[c][2], pos=P.round(4).ravel().tolist(),
                                    nrm=n, uv=[float(v) for v in u], idx=i, tris=t))
             segs.append(dict(name=s['name'], parent=s['parent'], pivot=[round(float(v), 4) for v in piv],
                              voxels=int(own.sum()), filler=int(fyld.sum()), meshes=meshes))
@@ -263,7 +264,8 @@ def eksporter(model, mappe, filnavn):
         for g in s['meshes']:
             rgb = [int(g['color'][i:i + 2], 16) / 255 for i in (1, 3, 5)]
             mat = PBRMaterial(name=g['key'], baseColorFactor=rgb + [1.0], roughnessFactor=0.62, metallicFactor=0.0,
-                              baseColorTexture=col, normalTexture=nrm)
+                              baseColorTexture=None if g.get('neon') else col, normalTexture=None if g.get('neon') else nrm,
+                              emissiveFactor=rgb if g.get('neon') else None)
             m = trimesh.Trimesh(vertices=np.array(g['pos']).reshape(-1, 3), faces=np.array(g['idx']).reshape(-1, 3),
                                 vertex_normals=np.array(g['nrm']).reshape(-1, 3),
                                 visual=TextureVisuals(uv=np.array(g['uv']).reshape(-1, 2), material=mat), process=False)

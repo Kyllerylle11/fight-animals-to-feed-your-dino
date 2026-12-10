@@ -45,7 +45,7 @@ const MODEL = __MODEL__;
 const TEX = {color:"data:image/png;base64,__TEXC__", normal:"data:image/png;base64,__TEXN__", ground:"data:image/png;base64,__TEXC__", groundn:"data:image/png;base64,__TEXN__"};
 
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true});
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true, alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
@@ -91,7 +91,8 @@ function makeMesh(m){
   g.setIndex(m.idx);
   const studs = m.studs !== false;
   const mat = new THREE.MeshStandardMaterial({color:m.color, map:studs?studColor:null, normalMap:studs?studNormal:null, roughness:0.62, metalness:0});
-  mat.userData = {key:m.key, base:m.color, studs};
+  if (m.neon) { mat.emissive.set(m.color); mat.emissiveIntensity = 1.3; }
+  mat.userData = {key:m.key, base:m.color, studs, neon:!!m.neon};
   mats.push(mat);
   const mesh = new THREE.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true;
   return mesh;
@@ -121,7 +122,7 @@ function setVariant(v){
     const base = new THREE.Color(mat.userData.base), hsl = {}; base.getHSL(hsl);
     mat.color.copy(V ? lerpHex(V.lo, V.hi, Math.min(1, hsl.l*1.4)) : base);
     mat.metalness = V && V.metal ? V.metal : 0; mat.roughness = V && V.metal ? 0.35 : 0.62; mat.envMapIntensity = V && V.metal ? 2.2 : 1;
-    mat.emissive.set(V && V.emissive ? V.emissive : '#000000'); mat.emissiveIntensity = V && V.emissive ? 0.22 : 0;
+    if (mat.userData.neon) { mat.emissive.copy(mat.color); mat.emissiveIntensity = 1.3; } else { mat.emissive.set(V && V.emissive ? V.emissive : '#000000'); mat.emissiveIntensity = V && V.emissive ? 0.22 : 0; }
   }
   document.querySelectorAll('[data-variant]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.variant === v)));
 }
@@ -150,6 +151,9 @@ window.__setVariant = setVariant;
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+// shop-/index-billede: gennemsigtig baggrund, ingen jord, skråt forfra
+window.__shop = () => { scene.background = null; renderer.setClearColor(0x000000, 0); ground.visible = false; controls.autoRotate = false;
+  const r = 52*SC; camera.position.set(Math.sin(1.0)*r*0.95, TY + r*0.32, Math.cos(1.0)*r*0.95); controls.target.set(0, TY, 0); controls.update(); };
 window.__ready = true;
 </script>
 </body>
