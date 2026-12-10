@@ -199,6 +199,11 @@ ARTER = {
                          fry=27, frydybde=.7, aande=.3, attack=.12, grynt=0, hp=100, drive=2.5, sub=.16, rum=1.0,
                          formA=[(550, 260, 1.0), (1100, 360, .8), (2500, 600, .4)], formB=[(700, 300, 1.0), (1300, 400, .85), (2700, 700, .45)],
                          glid_fra=.1, glid_til=.5, skrig=.3, skrig_ratio=2.2),
+    # Velociraptor (starter): lille, hurtig rovdyr-baby – lyst, hvæsende kvidre-skrig uden dyb rumlen
+    'velociraptor': dict(dur=1.3, f0=[(0, 300), (.2, 440), (.55, 400), (1, 270)], vib=.025, vibhz=8, jitter=.05, rolloff=1.3,
+                         fry=34, frydybde=.6, aande=.35, attack=.06, grynt=0, hp=200, drive=2.3, sub=.03, rum=.5,
+                         formA=[(850, 300, 1.0), (1700, 420, .8), (3000, 700, .45)], formB=[(1100, 340, 1.0), (2100, 480, .85), (3300, 800, .5)],
+                         glid_fra=.05, glid_til=.4, skrig=.55, skrig_ratio=1.7, hvaes=.35),
     # standard for dinoer uden egen forudindstilling: kopier og ret f0/formanter/skrig
     'standard': dict(dur=1.7, f0=[(0, 140), (.2, 200), (.6, 180), (1, 120)], vib=.02, vibhz=6, jitter=.04, rolloff=1.15,
                      fry=26, frydybde=.6, aande=.3, attack=.1, grynt=0, hp=110, drive=2.4, sub=.1, rum=.8,

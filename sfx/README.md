@@ -19,5 +19,5 @@ Upload dem til Roblox som lyd og afspil dem med `Sound`-objekter.
 | rewards/ | meat_reveal.wav | Kødets sjældenhed vises |
 
 ## Brøl pr. art
-Hver dino har sit eget brøl (`roars/triceratops`, `roars/baryonyx`, `roars/ceratosaurus`, og `roars/standard` til dinoer uden eget endnu).
+Hver dino har sit eget brøl (`roars/triceratops`, `roars/baryonyx`, `roars/ceratosaurus`, `roars/velociraptor`, og `roars/standard` til dinoer uden eget endnu).
 Ny dino: tilføj den i `ARTER` nederst i `sfx.py` (kopiér `standard` og ret tonehøjde, vokal, knurren og skrig) og kør `python3 sfx.py .` her i mappen.
