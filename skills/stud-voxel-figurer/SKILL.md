@@ -134,7 +134,7 @@ Hver del er sin egen SDF-form (`ellipsoid`, `capsule`, `rbox`, `sphere`) med `F.
 - Træf: hvidt blink, gnister, skade-tal, tilfældig slag-lyd. Vaklen: artens `death_roar`.
 - Fald: led på **fjedre** (blødt med efterslæb). Figuren ruller over fodkanten (tabel over rul uden glid) og holdes **præcist på jorden hvert billede** (laveste punkt af den aktuelle stilling), lander med dunk + støv + lille hop.
 - POOF: figuren springer i ca. 380 blokke i sine egne farver + røg + chokbølge + kamera-ryst.
-- Mønter: ligger 1 sek., flyver i bue til spilleren, "+N" over hovedet. Kødet tumler, rejser sig svævende med glød efter sjældenhed (Common/Rare/Epic/Legendary/Secret), og flyver bagefter til spilleren ("+1 Rare Meat").
+- Mønter: ligger 1 sek., flyver i bue til spilleren, "+N" over hovedet. Kødet tumler, rejser sig svævende med en blød lyssøjle (hvid kerne + farvet glød, striber der stiger, højere jo sjældnere) efter sjældenhed (Common/Rare/Epic/Legendary/Secret), og flyver bagefter til spilleren ("+1 Rare Meat").
 - Reference-spilleren er en blokfigur (ca. 5 studs) i rigtig størrelse efter vækst-tabellen (Baby 3, Teen 10, Mega 28, Titan 55 studs). "Spillerens kamera" = Roblox-agtigt kamera bag spilleren, FOV 70.
 - I Roblox laves effekterne med ParticleEmitter, Beam og PointLight; lydene uploades og spilles med Sound.
 - `scripts/shopbillede.py` – shop-/index-billede (PNG, gennemsigtig baggrund).

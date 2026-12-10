@@ -22,7 +22,7 @@ JS = r'''
 // ======================= BESEJR: DØD + VFX + LYD + MØNTER + KØD =======================
 const KOED = __KOED__;
 const LYD_B64 = __LYD__;
-const RARITY = { almindelig:{c:'#c9d6c0', n:8,  lys:1.2}, sjaelden:{c:'#3aa0ff', n:14, lys:2.2},
+const RARITY = { almindelig:{c:'#8fd15e', n:8,  lys:1.2}, sjaelden:{c:'#3aa0ff', n:14, lys:2.2},
                  episk:{c:'#b45cff', n:20, lys:3.0}, legendarisk:{c:'#ffc61f', n:28, lys:3.8}, secret:{c:'#ffffff', n:36, lys:4.5, regnbue:true} };
 const U = H / 50, L0 = MODEL.size[0], W0 = MODEL.size[2];
 const ss = x => x<=0?0:x>=1?1:x*x*(3-2*x), clamp01 = x => Math.max(0, Math.min(1, x)), lerp = (a,b,x) => a + (b-a)*x;
@@ -179,7 +179,23 @@ const koedPkt = [];
     for (let i = 0; i < m.pos.length; i += 3*7) koedPkt.push(new THREE.Vector3(m.pos[i] + mesh.position.x, m.pos[i+1] + mesh.position.y, m.pos[i+2] + mesh.position.z)); }
 })();
 const KS = H * .6 / KOED.size[0]; koed.scale.setScalar(KS);
-const straale = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), new THREE.MeshBasicMaterial({map:STRAALE, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, toneMapped:false}));
+// lyssøjle: blød, rund (kanterne toner ud mod siden), stiger op, striber der bevæger sig opad, hvid kerne + farvet glød
+function soejleMat(kerne){ return new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending: kerne ? THREE.AdditiveBlending : THREE.NormalBlending, side:THREE.DoubleSide, toneMapped:false,
+  uniforms:{uFarve:{value:new THREE.Color('#fff')}, uTid:{value:0}, uStyrke:{value:0}, uKerne:{value:kerne}},
+  vertexShader:`varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    void main(){ vUv = uv; vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+  fragmentShader:`uniform vec3 uFarve; uniform float uTid, uStyrke, uKerne; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    void main(){ float rand = abs(dot(vN, vV)); rand = pow(rand, mix(1.25, 2.6, uKerne));
+      float op = pow(1.0 - vUv.y, mix(1.4, 2.2, uKerne)) * smoothstep(0.0, 0.06, vUv.y);
+      float strib = 0.72 + 0.28*sin(vUv.x*37.7 + sin(vUv.y*9.0 - uTid*1.3)*1.5) * sin(vUv.y*14.0 - uTid*4.0);
+      float a = rand * op * strib * uStyrke;
+      vec3 c = mix(uFarve, vec3(1.0), uKerne*0.7 + (1.0 - uKerne)*(0.25*rand));
+      gl_FragColor = uKerne > 0.5 ? vec4(c*a, a) : vec4(c, clamp(a*0.75, 0.0, 1.0)); }` }); }
+const straale = new THREE.Group();
+const soejleYdre = new THREE.Mesh(new THREE.CylinderGeometry(.55, 1, 1, 40, 1, true).translate(0, .5, 0), soejleMat(0));
+const soejleKerne = new THREE.Mesh(new THREE.CylinderGeometry(.16, .34, 1, 32, 1, true).translate(0, .5, 0), soejleMat(1));
+straale.add(soejleYdre, soejleKerne); straale.userData.mats = [soejleYdre.material, soejleKerne.material];
+const SOEJLE = {almindelig:[.8,1.05], sjaelden:[1.2,1.15], episk:[1.55,1.3], legendarisk:[1.95,1.45], secret:[2.3,1.6]};   // [højde × H, styrke]
 const disk = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:GLOED, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false}));
 disk.rotation.x = -Math.PI/2; const halo = new THREE.Sprite(addMat(GLOED)); const koedLys = new THREE.PointLight('#ffffff', 0, 60*U, 1.4);
 for (const o of [straale, disk, halo, koedLys]) { o.visible = false; FX.add(o); }
@@ -333,7 +349,12 @@ function opdaterKoed(dt, sek){ if (!koed.visible) return; const r = rarity(); K.
   if (!koed.visible) return;
   const f = rarFarve(r, sek), ind = K.ind, bx = koed.position.x, bz = koed.position.z;
   for (const o of [straale, disk, halo]) o.visible = ind > 0;
-  straale.material.color.copy(f); straale.scale.set(5.5*U, H*1.7, 5.5*U); straale.position.set(bx, H*.85, bz); straale.material.opacity = .5*ind*(r.n/20 + .3); straale.rotation.y += dt;
+  const sj = SOEJLE[document.getElementById('rarity').value] || [1.2, .8], vaekst = ss(ind);
+  straale.scale.set(10*U*(.6 + .4*vaekst), H*sj[0]*vaekst + .001, 10*U*(.6 + .4*vaekst)); straale.position.set(bx, 0, bz);
+  for (const m of straale.userData.mats) { m.uniforms.uFarve.value.copy(f); m.uniforms.uTid.value = sek; m.uniforms.uStyrke.value = sj[1]*ind*(.88 + .12*Math.sin(sek*3.2)); }
+  // små lys-korn der stiger op inde i søjlen
+  if (ind > .5 && Math.random() < dt*r.n*1.2) skyd(glimt, new THREE.Vector3(bx + (Math.random()-.5)*4*U, 1.5*U, bz + (Math.random()-.5)*4*U), new THREE.Vector3(0, (14 + Math.random()*14)*U, 0),
+    (.35 + Math.random()*.4)*U, 1.4 + Math.random(), '#' + rarFarve(r, sek + Math.random()).getHexString(), {opdater:(q,dt)=>{ q.pos.addScaledVector(q.vel, dt); }, skala:q=>Math.sin(q.alder/q.liv*Math.PI)});
   disk.material.color.copy(f); disk.scale.setScalar(H*.55*(.6 + .4*ind)); disk.position.set(bx, .35, bz); disk.material.opacity = .9*ind;
   halo.material.color.copy(f); halo.scale.setScalar(H*.5*(1 + .06*Math.sin(sek*4))); halo.position.copy(koed.position); halo.material.opacity = .22*ind;
   koedLys.visible = true; koedLys.color.copy(f); koedLys.intensity = r.lys*32*U*ind; koedLys.position.copy(koed.position).add(new THREE.Vector3(0, 5*U, 0));
