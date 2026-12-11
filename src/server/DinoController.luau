@@ -320,6 +320,22 @@ function DinoController.start()
 		end
 	end)
 
+	-- Besejret dyr: POOF hos alle + coins og kød (dyrets sjældenhed) i rygsækken hos angriberen
+	AnimalStream.onDefeated(function(a, player)
+		local r = Configs.Rarity[a.rarity]
+		if player then
+			HuntRound.addReward(player, r.Coins, a.rarity)
+		end
+		Remotes.Notify:FireAllClients({
+			kind = "poof",
+			pos = a.position,
+			height = a.height,
+			rarity = a.rarity,
+			coins = r.Coins,
+			userId = if player then player.UserId else 0,
+		})
+	end)
+
 	-- BiteInput(pressTime): valider rate-limit og at dinoen har et mål. Trykkets tid må højst være MaxLatency
 	-- før ankomst (ping) og aldrig efter. Tæt på et bid → dømmes; ellers bryder det combo'en
 	Remotes.BiteInput.OnServerEvent:Connect(function(player, t)
