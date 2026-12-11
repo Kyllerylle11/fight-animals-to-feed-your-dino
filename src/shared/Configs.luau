@@ -87,8 +87,21 @@ Configs.Biomes = {
 		AnimalDamage = 3, -- skade pr. slag på dinoen
 		AnimalAttackEvery = 1.6, -- sekunder mellem dyrets slag
 		AnimalSpeed = 10, -- studs/sek
-		WanderRadius = 70, -- hvor langt fra porten dyrene går
+		WanderRadius = 120, -- hvor langt fra porten dyrene løber ud (11. dec.: større, så de spreder sig over engen)
+		BurstCount = 6, -- så mange stormer ud af hulen på én gang, når runden starter
+		FleeRadius = 14, -- små dyr flygter, når en dino kommer så tæt på
+		AggroRadius = 12, -- ulv og bjørn går selv til angreb inden for denne afstand
 	},
+}
+
+-- De vilde dyrs bevægelse (AnimalStream). Speed i studs/sek. Gait: hop (kanin), dart (egern), trav (resten)
+Configs.Animals = {
+	Default = { Speed = 10, Gait = "trot", Pause = 1.0, Flee = true, Aggro = false },
+	Rabbit = { Speed = 11, Gait = "hop", HopHeight = 1.2, HopRate = 9, Pause = 0.8, Flee = true, Aggro = false },
+	Squirrel = { Speed = 10, Gait = "dart", Pause = 0.6, Flee = true, Aggro = false },
+	Fox = { Speed = 13, Gait = "trot", Pause = 0.8, Flee = true, Aggro = false },
+	Wolf = { Speed = 13, Gait = "trot", Pause = 1.0, Flee = false, Aggro = true },
+	Bear = { Speed = 9, Gait = "trot", Pause = 1.5, Flee = false, Aggro = true },
 }
 
 -- Vækst: XP (fra kød) → level → højde i studs (Idé og design: Baby 1-9, Teen 10-24, Mega 25-44, Titan 45-100)

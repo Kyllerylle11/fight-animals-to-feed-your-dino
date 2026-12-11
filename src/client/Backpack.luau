@@ -115,7 +115,11 @@ local function fed(info: any)
 		return
 	end
 	local h = (dino:GetAttribute("HeightStuds") :: number?) or 4
-	floatText(root.Position + Vector3.new(0, h * 0.7, 0), "+" .. info.xp .. " XP", Color3.fromRGB(110, 235, 110), 2)
+	floatText(root.Position + Vector3.new(0, h * 0.7, 0), "YUM! +" .. info.xp .. " XP", Color3.fromRGB(110, 235, 110), 2)
+	-- hvidt blink på dinoen, så man kan se, at den er fodret
+	local flash = ui("Highlight", { FillColor = Color3.new(1, 1, 1), FillTransparency = 0.2, OutlineColor = Color3.new(1, 1, 1), DepthMode = Enum.HighlightDepthMode.AlwaysOnTop }, dino)
+	TweenService:Create(flash, TweenInfo.new(0.5), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+	Debris:AddItem(flash, 0.55)
 	for _ = 1, 6 do
 		local p = ui("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Size = Vector3.one * 0.35, Color = Color3.fromRGB(255, 120, 150), Material = Enum.Material.Neon, CFrame = CFrame.new(root.Position) }, workspace)
 		TweenService:Create(p, TweenInfo.new(0.7), { CFrame = CFrame.new(root.Position + Vector3.new(math.random() * 4 - 2, h * 0.6 + math.random() * 2, math.random() * 4 - 2)), Transparency = 1 }):Play()

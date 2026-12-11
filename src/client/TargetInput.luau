@@ -1,23 +1,36 @@
 --!strict
 -- TargetInput: klik/tryk på et dyr → SelectTarget (dinoen løber hen og bider selv). Gamepad: ButtonX vælger nærmeste dyr.
--- Rammer man lidt ved siden af, vælges det nærmeste dyr på skærmen (inden for TapSlackPx). Det valgte dyr får en hvid kant.
+-- Rammer man lidt ved siden af, vælges det nærmeste dyr på skærmen (inden for TapSlackPx).
+-- Hvid outline: svag når musen er over et dyr, tydelig og fast på det valgte dyr. Har man kød valgt i rygsækken,
+-- får ens egen dino outline (der skal man trykke for at fodre), og så vælges der ikke dyr.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local RunService = game:GetService("RunService")
+
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local Backpack = require(script.Parent:WaitForChild("Backpack"))
 
 local TargetInput = {}
 local player = Players.LocalPlayer
 local TAP_SLACK_PX = 70
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Include
-local highlight = Instance.new("Highlight")
-highlight.FillTransparency = 1
-highlight.OutlineColor = Color3.new(1, 1, 1)
-highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+local function newHighlight(fill: number, outline: number): Highlight
+	local h = Instance.new("Highlight")
+	h.FillColor = Color3.new(1, 1, 1)
+	h.FillTransparency = fill
+	h.OutlineColor = Color3.new(1, 1, 1)
+	h.OutlineTransparency = outline
+	h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	return h
+end
+local highlight = newHighlight(0.85, 0) -- valgt dyr
+local hover = newHighlight(1, 0.35) -- musen over et dyr / ens dino
+local dinoHint = newHighlight(0.9, 0) -- kød valgt: tryk på dinoen
 
 local function animalsFolder(): Instance?
 	return workspace:FindFirstChild("Animals")
@@ -40,6 +53,9 @@ local function select(m: Model?)
 end
 
 local function pickAt(pos: Vector2)
+	if Backpack.selected() then
+		return -- med kød valgt trykker man på sin dino, ikke på dyr
+	end
 	local folder = animalsFolder()
 	local cam = workspace.CurrentCamera
 	if not folder or not cam then
@@ -98,7 +114,59 @@ local function updateHighlight()
 	end
 end
 
+local function myDino(): Model?
+	local folder = workspace:FindFirstChild("Dinos")
+	if folder then
+		for _, d in folder:GetChildren() do
+			if d:GetAttribute("OwnerUserId") == player.UserId then
+				return d :: Model
+			end
+		end
+	end
+	return nil
+end
+
+local function setHighlight(h: Highlight, m: Instance?)
+	if h.Adornee ~= m then
+		h.Adornee = m
+		h.Parent = m
+	end
+end
+
+-- hver frame: hvid outline under musen + dino-outline, når kød er valgt
+local function updateHover()
+	local selectedMeat = Backpack.selected()
+	local dino = myDino()
+	setHighlight(dinoHint, if selectedMeat then dino else nil)
+	local cam = workspace.CurrentCamera
+	if not cam or UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+		setHighlight(hover, nil)
+		return
+	end
+	local mouse = UserInputService:GetMouseLocation()
+	local ray = cam:ViewportPointToRay(mouse.X, mouse.Y)
+	local list: { Instance } = {}
+	local animals = animalsFolder()
+	if animals and player:GetAttribute("RoundBiome") and not selectedMeat then
+		table.insert(list, animals)
+	end
+	if dino and selectedMeat then
+		table.insert(list, dino)
+	end
+	params.FilterDescendantsInstances = list
+	local hit = if #list > 0 then workspace:Raycast(ray.Origin, ray.Direction * 400, params) else nil
+	local m: Instance? = nil
+	if hit then
+		m = animalFrom(hit.Instance)
+		if not m and dino and hit.Instance:IsDescendantOf(dino) then
+			m = dino
+		end
+	end
+	setHighlight(hover, if m and m ~= highlight.Adornee then m else nil)
+end
+
 function TargetInput.start()
+	RunService.RenderStepped:Connect(updateHover)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or not player:GetAttribute("RoundBiome") then
 			return

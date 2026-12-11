@@ -29,6 +29,8 @@ export type Animal = {
 	facing: Vector3,
 	goal: Vector3,
 	pauseUntil: number,
+	mode: string, -- "burst" (stormer ud af hulen), "wander", "flee"
+	hop: number, -- fase til hop (kaniner)
 	rootOffset: number,
 	height: number,
 	attacker: Player?,
@@ -90,12 +92,35 @@ local function pickRarity(): string
 	return "Common"
 end
 
--- Et tilfældigt sted i "engen" foran porten
-local function wanderPoint(gate: BasePart, cfg: any): Vector3
+-- Et tilfældigt sted i "engen" foran porten (far = langt ude, når dyret stormer ud af hulen)
+local function wanderPoint(gate: BasePart, cfg: any, far: boolean?): Vector3
 	local look = flat(gate.CFrame.LookVector)
-	local centre = gate.Position + look * cfg.WanderRadius * 0.55
-	local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * cfg.WanderRadius * 0.45
-	return centre + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+	local side = look:Cross(Vector3.yAxis)
+	local fwd = cfg.WanderRadius * (if far then 0.45 + math.random() * 0.55 else 0.15 + math.random() * 0.85)
+	local lat = (math.random() * 2 - 1) * cfg.WanderRadius * (if far then 0.6 else 0.5)
+	return gate.Position + look * fwd + side * lat
+end
+
+local function speciesCfg(species: string): any
+	return Configs.Animals[species] or Configs.Animals.Default
+end
+
+-- Nærmeste dino inden for radius: (afstand, model) – bruges til at flygte og til aggressive dyr
+local function nearestDino(pos: Vector3, radius: number): (number, Model?)
+	local best, bestModel = radius, nil
+	local dinos = workspace:FindFirstChild("Dinos")
+	if dinos then
+		for _, d in dinos:GetChildren() do
+			local root = d:IsA("Model") and d.PrimaryPart
+			if root then
+				local dist = ((root.Position - pos) * Vector3.new(1, 0, 1)).Magnitude
+				if dist < best then
+					best, bestModel = dist, d :: Model
+				end
+			end
+		end
+	end
+	return best, bestModel
 end
 
 local function makeBar(a: Animal)
@@ -175,8 +200,10 @@ local function spawnAnimal(biome: string, gate: BasePart)
 		maxHp = cfg.AnimalHP,
 		position = position,
 		facing = look,
-		goal = wanderPoint(gate, cfg),
+		goal = wanderPoint(gate, cfg, true),
 		pauseUntil = 0,
+		mode = "burst",
+		hop = math.random() * 3,
 		rootOffset = rootOffset,
 		height = model:GetAttribute("HeightStuds") :: number,
 		attacker = nil,
@@ -216,10 +243,29 @@ end
 local function moveAnimal(a: Animal, dt: number, now: number)
 	local cfg = Configs.Biomes[a.biome]
 	local gate = HuntRound.gate(a.biome)
+	local sp = speciesCfg(a.species)
 	local target = a.goal
-	local speed = cfg.AnimalSpeed * 0.55
+	local speed = sp.Speed * (if a.mode == "burst" then 1.5 else 0.75)
+	if sp.Gait == "dart" and math.sin(now * 3 + a.id) > 0.5 then
+		speed *= 1.8 -- egern piler af sted i små ryk
+	end
 	local stopAt = 0.5
 	local dino: Model? = nil
+	-- vilde dyr reagerer på dinoer: små dyr flygter, store (ulv, bjørn) går til angreb
+	if not a.attacker and a.mode ~= "burst" then
+		local dist, near = nearestDino(a.position, if sp.Aggro then cfg.AggroRadius else cfg.FleeRadius)
+		local owner = near and Players:GetPlayerByUserId((near:GetAttribute("OwnerUserId") :: number?) or 0)
+		if near and near.PrimaryPart and sp.Aggro and owner and HuntRound.biomeOf(owner) == a.biome then
+			a.attacker = owner
+		elseif near and near.PrimaryPart and sp.Flee and dist < cfg.FleeRadius then
+			a.mode = "flee"
+			a.pauseUntil = 0
+			a.goal = a.position + flat(a.position - near.PrimaryPart.Position) * cfg.FleeRadius * 1.5
+		end
+	end
+	if a.mode == "flee" then
+		speed = sp.Speed * 1.3
+	end
 	-- angrebet: løb hen til angriberens dino og slå igen
 	if a.attacker then
 		if not a.attacker.Parent or not HuntRound.isActive(a.attacker) then
@@ -235,7 +281,7 @@ local function moveAnimal(a: Animal, dt: number, now: number)
 		local dpos = dino.PrimaryPart.Position
 		local dh = (dino:GetAttribute("HeightStuds") :: number?) or 4
 		target = dpos
-		speed = cfg.AnimalSpeed
+		speed = sp.Speed
 		stopAt = dh * 0.45 + a.height * 0.5
 		local d = (Vector3.new(dpos.X, 0, dpos.Z) - Vector3.new(a.position.X, 0, a.position.Z)).Magnitude
 		if d <= stopAt + 1 and now >= a.nextAttack and a.attacker then
@@ -256,19 +302,26 @@ local function moveAnimal(a: Animal, dt: number, now: number)
 		moved = offset.Unit * math.min(dist - stopAt, speed * dt)
 	elseif not dino and gate then
 		-- nået målet: stå lidt og find så et nyt sted
-		a.pauseUntil = now + math.random() * 2
+		a.pauseUntil = now + (if a.mode == "burst" then 0 else math.random() * sp.Pause)
+		a.mode = "wander"
 		a.goal = wanderPoint(gate, cfg)
 	end
 	local nextFlat = here + moved
 	local feetY = a.position.Y - a.rootOffset
 	local y = groundY(nextFlat.X, nextFlat.Z, feetY + 3, feetY) + a.rootOffset
 	a.position = Vector3.new(nextFlat.X, y, nextFlat.Z)
+	-- kaniner hopper, når de bevæger sig (kun det synlige – a.position er altid på jorden)
+	local lift = 0
+	if sp.Gait == "hop" and moved.Magnitude > 1e-3 then
+		a.hop += dt * sp.HopRate
+		lift = math.abs(math.sin(a.hop)) * sp.HopHeight
+	end
 	if moved.Magnitude > 1e-3 then
 		a.facing = flat(moved)
 	elseif dino and dino.PrimaryPart then
 		a.facing = flat(dino.PrimaryPart.Position - a.position)
 	end
-	a.align.Position = a.position
+	a.align.Position = a.position + Vector3.new(0, lift, 0)
 	a.orient.CFrame = CFrame.lookAt(Vector3.zero, a.facing)
 end
 
@@ -293,7 +346,11 @@ local function step(dt: number)
 		spawnTimers[biome] = (spawnTimers[biome] or 0) - dt
 		if spawnTimers[biome] <= 0 and countIn(biome) < cfg.MaxAnimals then
 			spawnTimers[biome] = cfg.SpawnEvery
-			spawnAnimal(biome, gate)
+			-- runden starter med en flok, der stormer ud af hulen (stampede)
+			local n = if countIn(biome) == 0 then cfg.BurstCount else 1
+			for _ = 1, n do
+				spawnAnimal(biome, gate)
+			end
 		end
 	end
 	for _, a in animals do
