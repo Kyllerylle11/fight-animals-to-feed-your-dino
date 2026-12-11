@@ -51,6 +51,7 @@ pip install numpy scipy trimesh pillow
 Props bygges af **Parts** med stud-materialet, ikke af importerede meshes: ingen upload, studs flugter med banen, og blokkene kan flyve fra hinanden med fysik.
 1. `python3 scripts/til_parts.py <sæt-script.py> <Sæt> byg_<sæt>_props.luau` → kør filen i Studio (MCP `execute_luau`). Den bygger skabeloner i `ServerStorage.Props.<Sæt>.<Navn>` (Anchored, ingen kollision/query/touch, pivot midt på bunden, `ModelStreamingMode = Atomic`). Den sletter aldrig noget.
    - Kasse-tricket: blokke INDE i propen kan ikke ses, så de må bruges af alle farver → store kasser. Skov-sættet: træ 76–158 Parts, sten/busk/svamp 21–49, bregne 131. Hold et sæt på ~40 props under ~3.500 Parts.
+   - **Store props** (fx vulkanen, 200 studs bred): byg med `Figur(..., scale=1/4)` – blokke på 4 studs, studs stadig 1 stud, langt færre Parts (vulkanen: 905). Se `scripts/eksempel_vulkan.py`; `til_parts.py` ganger selv op.
 2. **Stil dem på kortet** med et tools-script i spillets kode (Wildwood Forest: `tools/placer_props_forest.luau`): flyt den gamle pynt til en backup i ServerStorage (slet ikke), stil props på hele studs og i 90°-trin, **aldrig på stien**, med afstand imellem (færre props er bedre – ejernes ønske).
 3. Tjek i Studio med et billede (MCP `screen_capture`), at props står på jorden og ikke på stien.
 4. Variation: drej i 90°-trin, ikke skalér (skalering ændrer stud-størrelsen).
@@ -81,6 +82,7 @@ Skoven (godkendt 10. dec.) står i `PALET` og `ACCENT` i `scripts/proplib.py`: b
 - `scripts/proplib.py` – props-biblioteket: `ny`, `voks`, `farver`, `accent`, `zoner`, `prik`, `statisk`, `eksporter_saet` (GLB, klargoer.luau, viser), `PALET`, `ACCENT`.
 - `scripts/eksempel_skov.py` – godkendt skabelon: Wildwood Forest, 8 props.
 - `scripts/billeder.py` – oversigt, spillerens øjne, ét billede pr. prop og et ark.
+- `scripts/eksempel_vulkan.py` – stor baggrunds-prop (vulkan) med 4-stud-blokke og lysende lava.
 - `scripts/til_parts.py` – props som Roblox-Parts: få store kasser pr. prop → Luau-script, der bygger skabeloner i `ServerStorage.Props.<Sæt>`.
 - `scripts/voxlib.py` – samme motor som `stud-voxel-figurer` (former, voxelisering, greedy mesh med UV = 1 stud pr. blok).
 - `assets/saet_skabelon.html` – 3D-viseren for et sæt.

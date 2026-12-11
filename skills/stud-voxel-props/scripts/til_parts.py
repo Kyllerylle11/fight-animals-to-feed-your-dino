@@ -54,7 +54,8 @@ def fang_props(saet_script):
             cap.update(F=F, navn=navn, en=en); return {'en': en}
         mod.statisk = fang
         fn(); F = cap['F']; i0 = [int(v) for v in F.i0]
-        bx = [(a + i0[0], b + i0[1], c + i0[2], d + i0[0], e + i0[1], f + i0[2], col) for a, b, c, d, e, f, col in bedste_kasser(F.V)]
+        blok = int(round(1 / F.s))  # store props (fx vulkanen) bygges med blokke på 2-4 studs: Figur(..., scale=1/blok)
+        bx = [tuple(v * blok for v in (a + i0[0], b + i0[1], c + i0[2], d + i0[0], e + i0[1], f + i0[2])) + (col,) for a, b, c, d, e, f, col in bedste_kasser(F.V)]
         brugte = sorted({b[6] for b in bx}); ny = {c: i + 1 for i, c in enumerate(brugte)}
         ud[cap['en']] = dict(navn=cap['navn'], pal=[F.pal[c][1] for c in brugte], neon=[ny[c] for c in brugte if F.pal[c][2]],
                             boxes=[(*b[:6], ny[b[6]]) for b in bx])

@@ -1,118 +1,89 @@
 --!strict
--- Wildwood Forest: skift den gamle pynt ud med props i stil B (skillen stud-voxel-props). Køres ÉN gang i Studio.
--- Ejernes ønske 10. dec.: behold banens form, fjern alle de gamle props, brug de nye, og FÆRRE props på kortet.
--- Kræver: ServerStorage.Props.Forest (bygget af test-modeller/props/forest/byg_forest_props.luau).
---
--- 1. Den gamle pynt flyttes (ikke slettes) til ServerStorage.Backup_WildwoodForest_Props:
---    Plants (træer, bregner, cykas, padderokker, blomster, sten, stammer, buske, rede, skelet, små blokke),
---    buske og lianer på klipperne og bjerget, og sten + buske ved hulen. Hulens lianer, skilt og fakler bliver.
--- 2. Nye props stilles på steder, hvor den gamle pynt stod (så stien, søen og hulen stadig er fri), med afstand
---    imellem, i hele studs og drejet i 90°-trin, så studs flugter med banen.
--- 3. Props har ingen kollision: spilleren og dinoen går igennem dem (et smadre-system blev prøvet 10. dec. og fjernet).
+-- Wildwood Forest v3, trin 3b: stil props (stil B, skillen stud-voxel-props) ud på jorden. Kan køres igen:
+-- de props, der står der, fjernes (de er kun kopier af skabelonerne i ServerStorage.Props.Forest) og stilles ud igen.
+-- Steder: hvor den oprindelige pynt stod (backup i ServerStorage.Backup_WildwoodForest_Props.Plants), så stien,
+-- søen og hulen er fri. FÆRRE props end før (ejernes ønske). Regler:
+--  * hele studs og drejet i 90°-trin, så studs flugter med banen
+--  * aldrig på stien, i søen eller ved vandfaldet
+--  * hele propen på flad jord (ikke halvt oppe på en bakke)
+--  * afstand imellem; to kampesten ved hulens indgang
+-- Bagefter: kør tools/skov_v3_4_flimmer.luau (den fjerner ikke props – se Status, hvis en prop rammer noget).
 
 local ServerStorage = game:GetService("ServerStorage")
-
 local forest = workspace.Map.WildwoodForest
 local templates = ServerStorage:WaitForChild("Props"):WaitForChild("Forest")
-assert(not forest:FindFirstChild("Props"), "Props findes allerede – kør ikke scriptet to gange")
-local rng = Random.new(20261210)
+local rng = Random.new(20261211)
 
--- 1. Backup af den gamle pynt ------------------------------------------------------------------
-local backup = ServerStorage:FindFirstChild("Backup_WildwoodForest_Props") or Instance.new("Folder")
-backup.Name = "Backup_WildwoodForest_Props"
-backup.Parent = ServerStorage
-
--- gem de gamle props' steder, før de flyttes: { type, x, z }
+local oldProps = forest:FindFirstChild("Props")
+if oldProps then
+	oldProps:Destroy()
+end
+local plants = ServerStorage:WaitForChild("Backup_WildwoodForest_Props"):WaitForChild("Plants")
 local spots: { { kind: string, x: number, z: number } } = {}
-local plants = forest:FindFirstChild("Plants")
-if plants then
-	for _, m in plants:GetChildren() do
-		if m:IsA("Model") and m.Name ~= "Bits" then
-			local cf = m:GetBoundingBox()
-			table.insert(spots, { kind = m.Name, x = cf.Position.X, z = cf.Position.Z })
-		end
-	end
-	plants.Parent = backup
-end
-
-local moved = 0
-local function stash(inst: Instance, from: string)
-	local f = backup:FindFirstChild(from) or Instance.new("Folder")
-	f.Name = from
-	f.Parent = backup
-	inst.Parent = f
-	moved += 1
-end
--- buske (Leaves/Berry) og lianer (Vine/Leaf) på klipperne og bjerget
-for _, side in { "CliffLeft", "CliffRight", "Mountain" } do
-	local cliff = forest.Cliffs:FindFirstChild(side)
-	if cliff then
-		for _, d in cliff:GetDescendants() do
-			if d:IsA("BasePart") and (d.Name == "Leaves" or d.Name == "Berry" or d.Name == "Vine" or d.Name == "Leaf") then
-				stash(d, side)
-			end
-		end
+for _, m in plants:GetChildren() do
+	if m:IsA("Model") and m.Name ~= "Bits" then
+		local cf = m:GetBoundingBox()
+		table.insert(spots, { kind = m.Name, x = cf.Position.X, z = cf.Position.Z })
 	end
 end
--- sten og buske ved hulen (hulens lianer, skilt, fakler og AnimalGate bliver)
-local gateSpots: { Vector3 } = {}
-for _, c in forest.CaveGate:GetChildren() do
-	if c.Name == "Boulder" or c.Name == "Bush" then
-		if c.Name == "Boulder" and c:IsA("BasePart") then
-			table.insert(gateSpots, c.Position)
-		end
-		stash(c, "CaveGate")
-	end
-end
-task.wait()
-
--- 2. Nye props ---------------------------------------------------------------------------------
 local props = Instance.new("Model")
 props.Name = "Props"
 props.Parent = forest
 
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
-rayParams.FilterDescendantsInstances = { forest.Ground, forest.Cliffs, forest.Path }
-local function groundY(x: number, z: number): number?
-	local hit = workspace:Raycast(Vector3.new(x, 250, z), Vector3.new(0, -400, 0), rayParams)
-	return if hit then math.floor(hit.Position.Y + 0.5) else nil
-end
+rayParams.FilterDescendantsInstances = { forest.Ground, forest.Cliffs, forest.Path, forest.Pond }
+local blockParams = RaycastParams.new()
+blockParams.FilterType = Enum.RaycastFilterType.Include
+blockParams.FilterDescendantsInstances = { forest.Path, forest.Pond, forest.Waterfall }
+local POND = Vector2.new(76, 150)
+local OFFSETS = { Vector2.zero, Vector2.new(1, 0), Vector2.new(-1, 0), Vector2.new(0, 1), Vector2.new(0, -1) }
 
--- ikke på stien: tjek midten og fire punkter ud mod kanten
-local pathParams = RaycastParams.new()
-pathParams.FilterType = Enum.RaycastFilterType.Include
-pathParams.FilterDescendantsInstances = { forest.Path }
-local function onPath(x: number, z: number, r: number): boolean
-	for _, o in { Vector2.zero, Vector2.new(r, 0), Vector2.new(-r, 0), Vector2.new(0, r), Vector2.new(0, -r) } do
-		if workspace:Raycast(Vector3.new(x + o.X, 250, z + o.Y), Vector3.new(0, -400, 0), pathParams) then
+local function bad(x: number, z: number, r: number): boolean
+	if (Vector2.new(x, z) - POND).Magnitude < 17 + r + 3 then
+		return true
+	end
+	for _, o in OFFSETS do
+		if workspace:Raycast(Vector3.new(x + o.X * r, 250, z + o.Y * r), Vector3.new(0, -400, 0), blockParams) then
 			return true
 		end
 	end
 	return false
 end
 
+local function groundY(x: number, z: number, r: number): number?
+	local first: number? = nil
+	for _, o in OFFSETS do
+		local hit = workspace:Raycast(Vector3.new(x + o.X * r, 250, z + o.Y * r), Vector3.new(0, -400, 0), rayParams)
+		if not hit or not hit.Instance:IsDescendantOf(forest.Ground) then
+			return nil
+		end
+		local y = math.floor(hit.Position.Y + 0.5)
+		if first and y ~= first then
+			return nil
+		end
+		first = y
+	end
+	return first
+end
+
 local chosen: { { x: number, z: number, r: number } } = {}
-local function free(x: number, z: number, r: number): boolean
+local counts: { [string]: number } = {}
+local function place(name: string, x: number, z: number, r: number): boolean
+	x, z = math.round(x), math.round(z)
 	for _, c in chosen do
 		if (Vector2.new(c.x, c.z) - Vector2.new(x, z)).Magnitude < r + c.r + 4 then
 			return false
 		end
 	end
-	return true
-end
-
-local counts: { [string]: number } = {}
-local function place(name: string, x: number, z: number, r: number): boolean
-	x, z = math.round(x), math.round(z)
-	if not free(x, z, r) or onPath(x, z, r * 0.7) then
+	if bad(x, z, r * 0.7) then
 		return false
 	end
-	local y = groundY(x, z)
+	local y = groundY(x, z, r * 0.6)
 	if not y then
 		return false
 	end
-	local m = templates[name]:Clone()
+	local m = (templates:FindFirstChild(name) :: Model):Clone()
 	m:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, rng:NextInteger(0, 3) * math.pi / 2, 0))
 	m.Parent = props
 	table.insert(chosen, { x = x, z = z, r = r })
@@ -120,21 +91,9 @@ local function place(name: string, x: number, z: number, r: number): boolean
 	return true
 end
 
--- sten ved hulen: to kampesten, én på hver side af åbningen
-for _, side in { -1, 1 } do
-	local best: Vector3? = nil
-	for _, p in gateSpots do
-		if math.sign(p.X) == side and (not best or p.Z < best.Z) then
-			best = p
-		end
-	end
-	if best then
-		place("Boulder", best.X + side * 2, best.Z, 6)
-	end
-end
-
--- hvilke gamle props der giver plads til hvilke nye, hvor mange (færre end før) og hvor stor plads de skal have
-local plan: { { name: string, from: { string }, n: number, r: number } } = {
+place("Boulder", -31, 275, 6)
+place("Boulder", 31, 275, 6)
+local plan = {
 	{ name = "OakTree", from = { "JungleTree", "Araucaria" }, n = 7, r = 9 },
 	{ name = "PineTree", from = { "Araucaria", "JungleTree" }, n = 7, r = 8 },
 	{ name = "Boulder", from = { "Boulder", "Log" }, n = 5, r = 7 },
@@ -151,7 +110,7 @@ for _, p in plan do
 			table.insert(cands, s)
 		end
 	end
-	for i = #cands, 2, -1 do -- bland (samme resultat hver gang)
+	for i = #cands, 2, -1 do
 		local j = rng:NextInteger(1, i)
 		cands[i], cands[j] = cands[j], cands[i]
 	end
@@ -166,18 +125,11 @@ for _, p in plan do
 	end
 	task.wait()
 end
-
-game:GetService("ChangeHistoryService"):SetWaypoint("Wildwood Forest: nye props (stil B)")
-local parts, total = 0, 0
-for _, d in props:GetDescendants() do
-	if d:IsA("BasePart") then
-		parts += 1
-	end
-end
-local list = {}
+game:GetService("ChangeHistoryService"):SetWaypoint("Wildwood Forest v3: props stillet ud")
+local list, total = {}, 0
 for k, v in counts do
 	table.insert(list, k .. "=" .. v)
 	total += v
 end
 table.sort(list)
-return ("ok: %d props (%d Parts): %s | gamle props i backup: Plants + %d dele fra klipper/hule"):format(total, parts, table.concat(list, ", "), moved)
+return ("ok: %d props: %s"):format(total, table.concat(list, ", "))
