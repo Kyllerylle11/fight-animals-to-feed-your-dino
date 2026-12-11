@@ -67,8 +67,10 @@ end
 
 local function followTarget(state: DinoState, hrp: BasePart): Vector3
 	local cfg = Configs.Dino
-	local k = state.height / 4 -- afstanden vokser med dinoen
-	return (hrp.CFrame * CFrame.new(cfg.FollowSide * k, 0, cfg.FollowBack * k)).Position
+	local k = state.height / 4 -- afstanden vokser med dinoen, men med loft, så en stor dino ikke går langt væk
+	local side = math.max(cfg.FollowSide, math.min(cfg.FollowSide * k, cfg.FollowSideBase + state.height * cfg.FollowSidePerStud))
+	local back = math.max(cfg.FollowBack, math.min(cfg.FollowBack * k, state.height * 0.15))
+	return (hrp.CFrame * CFrame.new(side, 0, back)).Position
 end
 
 -- Højde i studs for spillerens level (lineært mellem Configs.Growth.HeightPoints)
@@ -288,7 +290,7 @@ local function step(dt: number)
 		local offset = there - here
 		local dist = offset.Magnitude
 		local moved = Vector3.zero
-		if not animal and dist > cfg.TeleportDistance * k then
+		if not animal and dist > math.min(cfg.TeleportDistance * k, cfg.TeleportMax) then
 			moved = offset -- for langt væk (fx efter respawn): hop hen til spilleren
 		elseif dist > stopDist then
 			local speed = if animal or dist > cfg.RunDistance * k then cfg.RunSpeed * k else cfg.WalkSpeed * k
@@ -296,8 +298,14 @@ local function step(dt: number)
 		end
 		local nextFlat = here + moved
 		local feetY = state.position.Y - state.rootOffset
-		local fromY = math.max(feetY, hrp.Position.Y) + cfg.StepUp * k
-		local y = groundY(nextFlat.X, nextFlat.Z, fromY, feetY) + state.rootOffset
+		local fromY = math.max(feetY, hrp.Position.Y) + cfg.StepUp * math.min(k, cfg.StepUpMaxK)
+		local ground = groundY(nextFlat.X, nextFlat.Z, fromY, feetY)
+		-- en stor dino må ikke kravle op på klipper/vægge: er jorden langt fra spillerens fødder, går den i spillerens højde
+		local playerFeet = hrp.Position.Y - 3
+		if math.abs(ground - playerFeet) > cfg.MaxGroundDiff and math.abs(ground - feetY) > cfg.MaxGroundDiff then
+			ground = playerFeet
+		end
+		local y = ground + state.rootOffset
 		state.position = Vector3.new(nextFlat.X, y, nextFlat.Z)
 		if moved.Magnitude > 0.02 * k then
 			state.facing = flat(moved)
@@ -325,7 +333,7 @@ local function step(dt: number)
 			state.perfects = 0
 			resolve(player, state, "normal") -- intet tryk: almindeligt bid
 		end
-		if not animal and dist > cfg.TeleportDistance * k then
+		if not animal and dist > math.min(cfg.TeleportDistance * k, cfg.TeleportMax) then
 			state.model:PivotTo(CFrame.lookAt(state.position, state.position + state.facing))
 		end
 		state.align.Position = state.position

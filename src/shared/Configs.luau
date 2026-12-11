@@ -28,6 +28,11 @@ Configs.Dino = {
 	MoveResponsiveness = 60, -- hvor hurtigt kroppen følger målet (fysik)
 	TurnResponsiveness = 24, -- hvor hurtigt den drejer
 	StepUp = 3, -- hvor højt den kan træde op (ved højde 4)
+	StepUpMaxK = 3, -- trin-højden vokser med dinoen, men højst 3× (11. dec.: stor dino kravlede op på klipper)
+	MaxGroundDiff = 8, -- er jorden mere end dette fra spillerens fødder, går dinoen i spillerens højde
+	FollowSideBase = 5, -- loft over sideafstand: 5 + 0,45 × dinoens højde (50 studs høj → 27 studs i stedet for 88)
+	FollowSidePerStud = 0.45,
+	TeleportMax = 160, -- længere væk end dette (uanset størrelse): hop hen til spilleren
 	GroundRayLength = 60,
 }
 
