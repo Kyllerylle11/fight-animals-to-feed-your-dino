@@ -71,9 +71,51 @@ local function followTarget(state: DinoState, hrp: BasePart): Vector3
 	return (hrp.CFrame * CFrame.new(cfg.FollowSide * k, 0, cfg.FollowBack * k)).Position
 end
 
+-- Højde i studs for spillerens level (lineært mellem Configs.Growth.HeightPoints)
+local function heightForLevel(player: Player): number
+	local s = PlayerState.get(player)
+	local level = if s then s.level else 1
+	local pts = Configs.Growth.HeightPoints
+	for i = 2, #pts do
+		local a, b = pts[i - 1], pts[i]
+		if level <= b[1] then
+			return a[2] + (b[2] - a[2]) * (level - a[1]) / (b[1] - a[1])
+		end
+	end
+	return pts[#pts][2]
+end
+
+-- Level og størrelse over dinoens hoved ("Lv. 5 · 2.3 m")
+local function updateLevelTag(state: DinoState)
+	local gui = state.root:FindFirstChild("LevelTag") :: BillboardGui?
+	if not gui then
+		gui = Instance.new("BillboardGui")
+		gui.Name = "LevelTag"
+		gui.Size = UDim2.fromOffset(150, 30)
+		gui.MaxDistance = 150
+		local l = Instance.new("TextLabel")
+		l.Name = "Text"
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.fromScale(1, 1)
+		l.Font = Enum.Font.FredokaOne
+		l.TextScaled = true
+		l.TextColor3 = Color3.new(1, 1, 1)
+		local s = Instance.new("UIStroke")
+		s.Thickness = 2
+		s.Parent = l
+		l.Parent = gui
+		gui.Parent = state.root
+	end
+	local tag = gui :: BillboardGui
+	local s = PlayerState.get(state.player)
+	tag.StudsOffsetWorldSpace = Vector3.new(0, state.height - state.rootOffset + 1, 0)
+	local label = tag:FindFirstChild("Text") :: TextLabel
+	label.Text = string.format("Lv. %d  ·  %.1f m", if s then s.level else 1, state.height / Configs.Growth.StudsPerMeter)
+end
+
 local function spawnDino(player: Player, hrp: BasePart)
 	local cfg = Configs.Dino
-	local height = cfg.StartHeightStuds
+	local height = heightForLevel(player)
 	local model = DinoRig.build(cfg.StarterSpecies, height)
 	model.Name = player.Name .. "_Dino"
 	model:SetAttribute("OwnerUserId", player.UserId)
@@ -126,6 +168,7 @@ local function spawnDino(player: Player, hrp: BasePart)
 	root:SetNetworkOwner(nil) -- serveren styrer dinoen
 	dinos[player] = state
 	DinoController.heal(player)
+	updateLevelTag(state)
 	updateRayFilter()
 end
 
@@ -153,6 +196,29 @@ function DinoController.heal(player: Player)
 		state.maxHp = maxHpFor(player)
 		setHp(state, state.maxHp)
 	end
+end
+
+-- Vækst: sæt dinoens størrelse efter spillerens level (Model:ScaleTo om roden; fødderne bliver på jorden)
+function DinoController.applyLevel(player: Player)
+	local state = dinos[player]
+	if not state then
+		return
+	end
+	local h = heightForLevel(player)
+	if math.abs(h - state.height) > 1e-3 then
+		local scale = h / (state.model:GetAttribute("BaseHeight") :: number)
+		local feetY = state.position.Y - state.rootOffset
+		state.model:ScaleTo(scale)
+		state.height = h
+		state.rootOffset = (state.model:GetAttribute("RootHeight") :: number) * scale
+		state.position = Vector3.new(state.position.X, feetY + state.rootOffset, state.position.Z)
+		state.model:SetAttribute("HeightStuds", h)
+		state.model:SetAttribute("RootOffset", state.rootOffset)
+		state.model:PivotTo(CFrame.lookAt(state.position, state.position + state.facing))
+		state.align.Position = state.position
+	end
+	updateLevelTag(state)
+	DinoController.heal(player)
 end
 
 -- BiteTiming: dinoen bider selv hvert BiteEvery sek. Trykker spilleren tæt på bidet (timing-ringen), bliver det et
@@ -334,6 +400,25 @@ function DinoController.start()
 			coins = r.Coins,
 			userId = if player then player.UserId else 0,
 		})
+	end)
+
+	-- FeedDino(meatKind): valider type, kendt kød, rate-limit og at spilleren har kødet → XP → level → vækst
+	Remotes.FeedDino.OnServerEvent:Connect(function(player, kind)
+		if typeof(kind) ~= "string" or not Configs.Rarity[kind] or not Remotes.allow(player, "FeedDino", 4) then
+			return
+		end
+		local state = dinos[player]
+		if not state or not PlayerState.takeMeat(player, kind, 1) then
+			return
+		end
+		local xp = Configs.Rarity[kind].Meat
+		local ups = PlayerState.addXP(player, xp)
+		if ups > 0 then
+			DinoController.applyLevel(player)
+		end
+		state.model:SetAttribute("LastFed", workspace:GetServerTimeNow()) -- klienten viser æde-animationen
+		local s = PlayerState.get(player)
+		Remotes.Notify:FireClient(player, { kind = "feed", xp = xp, ups = ups, level = if s then s.level else 1 })
 	end)
 
 	-- BiteInput(pressTime): valider rate-limit og at dinoen har et mål. Trykkets tid må højst være MaxLatency

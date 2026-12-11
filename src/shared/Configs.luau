@@ -90,6 +90,7 @@ Configs.Biomes = {
 -- Vækst: XP (fra kød) → level → højde i studs (Idé og design: Baby 1-9, Teen 10-24, Mega 25-44, Titan 45-100)
 Configs.Growth = {
 	MaxLevel = 100,
+	StudsPerMeter = 2, -- ca. 2 studs pr. meter (til "Lv. 5 · 2.3 m" over hovedet)
 	xpForLevel = function(level: number): number -- XP for at nå dette level fra det forrige
 		return math.floor(2 + level * (1 + level / 20))
 	end,

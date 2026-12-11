@@ -95,6 +95,42 @@ local function poof(info: any)
 	end)
 end
 
+local function myDino(): Model?
+	local folder = workspace:FindFirstChild("Dinos")
+	if folder then
+		for _, d in folder:GetChildren() do
+			if d:GetAttribute("OwnerUserId") == player.UserId then
+				return d :: Model
+			end
+		end
+	end
+	return nil
+end
+
+-- Fodret: "+2 XP" over dinoen, "LEVEL UP!" ved nyt level, og kameraet zoomer ud, når dinoen vokser
+local function fed(info: any)
+	local dino = myDino()
+	local root = dino and dino.PrimaryPart
+	if not dino or not root then
+		return
+	end
+	local h = (dino:GetAttribute("HeightStuds") :: number?) or 4
+	floatText(root.Position + Vector3.new(0, h * 0.7, 0), "+" .. info.xp .. " XP", Color3.fromRGB(110, 235, 110), 2)
+	for _ = 1, 6 do
+		local p = ui("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Size = Vector3.one * 0.35, Color = Color3.fromRGB(255, 120, 150), Material = Enum.Material.Neon, CFrame = CFrame.new(root.Position) }, workspace)
+		TweenService:Create(p, TweenInfo.new(0.7), { CFrame = CFrame.new(root.Position + Vector3.new(math.random() * 4 - 2, h * 0.6 + math.random() * 2, math.random() * 4 - 2)), Transparency = 1 }):Play()
+		Debris:AddItem(p, 0.75)
+	end
+	if info.ups > 0 then
+		floatText(root.Position + Vector3.new(0, h + 1, 0), "LEVEL " .. info.level .. "!", Color3.fromRGB(255, 210, 40), 4)
+		task.delay(0.1, function()
+			local nh = (dino:GetAttribute("HeightStuds") :: number?) or h
+			player.CameraMinZoomDistance = math.clamp(nh * 1.3, 0.5, 70)
+			player.CameraMaxZoomDistance = math.max(60, nh * 5)
+		end)
+	end
+end
+
 function Backpack.selected(): string?
 	return selected
 end
@@ -180,6 +216,8 @@ function Backpack.start()
 	Remotes.Notify.OnClientEvent:Connect(function(info)
 		if typeof(info) == "table" and info.kind == "poof" then
 			poof(info)
+		elseif typeof(info) == "table" and info.kind == "feed" then
+			fed(info)
 		end
 	end)
 end
