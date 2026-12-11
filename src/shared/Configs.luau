@@ -8,7 +8,11 @@ local Configs = {}
 Configs.Flags = {
 	DinoFollow = true,
 	AnimalStream = true,
+	TestCommands = true, -- virker kun i Studio og test-placen (TestPlaceId), aldrig i live
 }
+
+-- Test-placen (Theodors, fra Studio 11. dec.). Live-placen får et andet ID (M10)
+Configs.TestPlaceId = 92069986328136
 
 -- Dinoen, der følger spilleren (DinoController)
 Configs.Dino = {

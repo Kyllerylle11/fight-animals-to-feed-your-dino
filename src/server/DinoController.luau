@@ -199,12 +199,12 @@ function DinoController.heal(player: Player)
 end
 
 -- Vækst: sæt dinoens størrelse efter spillerens level (Model:ScaleTo om roden; fødderne bliver på jorden)
-function DinoController.applyLevel(player: Player)
+function DinoController.applyLevel(player: Player, forceHeight: number?)
 	local state = dinos[player]
 	if not state then
 		return
 	end
-	local h = heightForLevel(player)
+	local h = forceHeight or heightForLevel(player) -- forceHeight: kun test-kommandoen /size
 	if math.abs(h - state.height) > 1e-3 then
 		local scale = h / (state.model:GetAttribute("BaseHeight") :: number)
 		local feetY = state.position.Y - state.rootOffset
