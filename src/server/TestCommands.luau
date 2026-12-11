@@ -6,7 +6,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TextChatService = game:GetService("TextChatService")
 
 local Configs = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Configs"))
 local PlayerState = require(script.Parent:WaitForChild("PlayerState"))
@@ -19,17 +18,18 @@ local function allowed(): boolean
 	return Configs.Flags.TestCommands and (RunService:IsStudio() or game.PlaceId == Configs.TestPlaceId)
 end
 
-local function command(name: string, alias: string, fn: (Player, { string }) -> ())
-	local c = Instance.new("TextChatCommand")
-	c.Name = name
-	c.PrimaryAlias = alias
-	c.Parent = TextChatService
-	c.Triggered:Connect(function(source: TextSource, text: string)
-		local player = Players:GetPlayerByUserId(source.UserId)
-		if player and allowed() then
-			fn(player, string.split(text, " "))
-		end
-	end)
+-- Kommandoerne læses fra chatten med Player.Chatted (TextChatCommand lukkede Studio-playtesten 11. dec.)
+local commands: { [string]: (Player, { string }) -> () } = {}
+local function command(_name: string, alias: string, fn: (Player, { string }) -> ())
+	commands[alias] = fn
+end
+
+local function onChat(player: Player, message: string)
+	local args = string.split(message, " ")
+	local fn = commands[string.lower(args[1] or "")]
+	if fn and allowed() then
+		fn(player, args)
+	end
 end
 
 local function num(s: string?, default: number): number
@@ -67,6 +67,16 @@ function TestCommands.start()
 			HuntRound.start(p, "Forest")
 		end
 	end)
+	Players.PlayerAdded:Connect(function(p)
+		p.Chatted:Connect(function(m)
+			onChat(p, m)
+		end)
+	end)
+	for _, p in Players:GetPlayers() do
+		p.Chatted:Connect(function(m)
+			onChat(p, m)
+		end)
+	end
 end
 
 return TestCommands
