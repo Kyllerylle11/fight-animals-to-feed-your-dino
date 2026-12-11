@@ -375,11 +375,19 @@ function AnimalStream.damage(id: number, amount: number, player: Player?): boole
 		a.attacker = player
 	end
 	if a.hp <= 0 then
+		-- besejret: dyret står stille, klienten viser vaklen → fald → POOF (DefeatFx), og så fjernes det
 		animals[a.id] = nil
+		a.model:SetAttribute("DefeatedAt", workspace:GetServerTimeNow())
+		a.align.Enabled = false
+		a.orient.Enabled = false
+		a.root.Anchored = true
 		for _, fn in defeatedHandlers do
 			fn(a, player)
 		end
-		a.model:Destroy()
+		local model = a.model
+		task.delay(Configs.Defeat.RemoveAfter, function()
+			model:Destroy()
+		end)
 		return true
 	end
 	return false

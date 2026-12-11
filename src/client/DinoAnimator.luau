@@ -113,6 +113,10 @@ local function step(dt: number)
 		if ko then
 			pose = DinoPoses.overlay(pose, ko, wk)
 		end
+		local dead = DinoPoses.defeated(since("DefeatedAt"))
+		if dead then
+			pose = DinoPoses.overlay(pose, dead, 1)
+		end
 
 		for name, motor in a.motors do
 			local ang = pose.joints[name]

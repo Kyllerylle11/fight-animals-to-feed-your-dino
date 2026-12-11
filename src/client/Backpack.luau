@@ -57,43 +57,6 @@ local function floatText(pos: Vector3, t: string, color: Color3, rise: number)
 	Debris:AddItem(anchor, 1.2)
 end
 
--- POOF: dyret springer i blokke + røg, og angriberen får coins og kød, der flyver hen til ham
-local function poof(info: any)
-	local pos: Vector3 = info.pos
-	local h: number = info.height or 2
-	local rarityColor = Configs.Rarity[info.rarity] and Configs.Rarity[info.rarity].Color or Color3.new(1, 1, 1)
-	for i = 1, 18 do
-		local s = h * (0.08 + math.random() * 0.08)
-		local c = if i % 3 == 0 then rarityColor elseif i % 3 == 1 then Color3.new(1, 1, 1) else Color3.fromRGB(150, 110, 80)
-		local p = ui("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Size = Vector3.one * s, Color = c, CFrame = CFrame.new(pos) }, workspace)
-		local dir = Vector3.new(math.random() - 0.5, math.random() * 0.8 + 0.3, math.random() - 0.5).Unit
-		local goal = CFrame.new(pos + dir * h * (1 + math.random())) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
-		TweenService:Create(p, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = goal, Transparency = 1, Size = Vector3.one * s * 0.3 }):Play()
-		Debris:AddItem(p, 0.5)
-	end
-	local smoke = ui("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Color = Color3.new(1, 1, 1), Transparency = 0.3, Size = Vector3.one * h * 0.6, CFrame = CFrame.new(pos) }, workspace)
-	TweenService:Create(smoke, TweenInfo.new(0.4), { Size = Vector3.one * h * 2.2, Transparency = 1 }):Play()
-	Debris:AddItem(smoke, 0.45)
-	floatText(pos + Vector3.new(0, h * 0.6, 0), "POOF!", Color3.new(1, 1, 1), 2)
-	if info.userId ~= player.UserId then
-		return
-	end
-	floatText(pos + Vector3.new(0, h * 0.6 + 1.2, 0), "+" .. info.coins, Color3.fromRGB(255, 210, 40), 3)
-	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local meat = ui("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Size = Vector3.new(0.9, 0.6, 0.6), Color = MEAT_COLOR, CFrame = CFrame.new(pos) }, workspace)
-	ui("PointLight", { Color = rarityColor, Range = 6, Brightness = 2 }, meat)
-	local up = TweenService:Create(meat, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = CFrame.new(pos + Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 3, 0.5) })
-	up:Play()
-	up.Completed:Once(function()
-		local to = if hrp then hrp.Position else pos
-		local fly = TweenService:Create(meat, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(to), Size = Vector3.one * 0.2 })
-		fly:Play()
-		fly.Completed:Once(function()
-			meat:Destroy()
-			floatText(to + Vector3.new(0, 3, 0), "+1 " .. info.rarity .. " Meat", rarityColor, 2)
-		end)
-	end)
-end
 
 local function myDino(): Model?
 	local folder = workspace:FindFirstChild("Dinos")
@@ -218,9 +181,7 @@ function Backpack.start()
 		end
 	end)
 	Remotes.Notify.OnClientEvent:Connect(function(info)
-		if typeof(info) == "table" and info.kind == "poof" then
-			poof(info)
-		elseif typeof(info) == "table" and info.kind == "feed" then
+		if typeof(info) == "table" and info.kind == "feed" then
 			fed(info)
 		end
 	end)

@@ -167,6 +167,30 @@ function DinoPoses.knockedOut(t: number): (Pose?, number)
 	return p, env(t, len)
 end
 
+-- Besejret (dyr): vakler, vælter om på siden og lander med et lille hop (som skillens Besejr-forløb)
+function DinoPoses.defeated(t: number): Pose?
+	if t < 0 or t > 2 then
+		return nil
+	end
+	local p = newPose()
+	local f = math.clamp((t - 0.25) / 0.35, 0, 1)
+	f = 1 - (1 - f) ^ 2
+	local bounce = if t > 0.6 then math.sin((t - 0.6) * 22) * math.exp(-(t - 0.6) * 9) * 8 else 0
+	local wobble = if t < 0.25 then math.sin(t * 45) * 8 * (1 - t / 0.25) else 0
+	set(p, "Krop", -4 * f, wobble, 85 * f + bounce)
+	set(p, "Hals", -14 * f)
+	set(p, "Hoved", -18 * f, 0, 8 * f)
+	set(p, "Kaebe", -25 * math.min(1, t / 0.15))
+	for _, n in { "ForbenV", "BagbenV", "LaarV" } do
+		set(p, n, 22 * f)
+	end
+	for _, n in { "ForbenH", "BagbenH", "LaarH" } do
+		set(p, n, -18 * f)
+	end
+	p.rootLift = -0.28 * f
+	return p
+end
+
 -- Læg en handling oven på en stilling: kun handlingens led ændres (vægt w), rootLift lægges til
 function DinoPoses.overlay(base: Pose, act: Pose, w: number): Pose
 	local out = newPose()

@@ -104,6 +104,29 @@ Configs.Animals = {
 	Bear = { Speed = 9, Gait = "trot", Pause = 1.5, Flee = false, Aggro = true },
 }
 
+-- Besejr-forløbet (AnimalStream + klientens DefeatFx), sekunder efter dyret er besejret
+Configs.Defeat = {
+	PoofAt = 0.85, -- dyret har vaklet og er væltet: POOF
+	RemoveAfter = 1.3, -- serveren fjerner modellen
+	CoinsLie = 0.9, -- mønterne ligger så længe, før de flyver til spilleren
+	MeatShow = 1.1, -- kødet svæver i lyssøjlen så længe
+	MaxBlocks = 120, -- højst så mange blokke i POOF
+}
+
+-- Lyde (egne, fra sfx/ i kodemappen). 0 = ikke uploadet endnu. "hit" har flere varianter
+Configs.Sfx = {
+	hit = { 0 },
+	poof = 0,
+	body_fall = 0,
+	death_roar = 0,
+	coins_spill = 0,
+	coin_pickup = 0,
+	meat_reveal = 0,
+	pickup_whoosh = 0,
+	roar = 0,
+}
+Configs.SfxVolume = { hit = 0.7, poof = 0.8, death_roar = 0.6, coin_pickup = 0.4 }
+
 -- Vækst: XP (fra kød) → level → højde i studs (Idé og design: Baby 1-9, Teen 10-24, Mega 25-44, Titan 45-100)
 Configs.Growth = {
 	MaxLevel = 100,

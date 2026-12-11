@@ -395,6 +395,7 @@ function DinoController.start()
 		end
 		Remotes.Notify:FireAllClients({
 			kind = "poof",
+			id = a.id,
 			pos = a.position,
 			height = a.height,
 			rarity = a.rarity,
