@@ -3,6 +3,8 @@
 
 local DinoAnimator = require(script.Parent:WaitForChild("DinoAnimator"))
 local RoundHud = require(script.Parent:WaitForChild("RoundHud"))
+local TargetInput = require(script.Parent:WaitForChild("TargetInput"))
 
 DinoAnimator.start()
 RoundHud.start()
+TargetInput.start()

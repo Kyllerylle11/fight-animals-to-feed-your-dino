@@ -36,6 +36,15 @@ Configs.Animation = {
 	RunCycle = 8, -- benenes takt ved løb
 }
 
+-- Kamp (DinoController). Startværdier 11. dec. (Claudes forslag, justeres i M2)
+Configs.Combat = {
+	BiteEvery = 1.0, -- sekunder mellem dinoens bid
+	BiteDamage = 10, -- skade pr. normalt bid (dyr har AnimalHP)
+	SelectRange = 90, -- hvor langt fra spilleren man kan vælge et dyr
+	DinoBaseHP = 100, -- dinoens liv ved level 1
+	DinoHPPerLevel = 10, -- ekstra liv pr. level
+}
+
 -- Runder ved porten (HuntRound). Startværdier 11. dec. (Claudes forslag, justeres i M2)
 Configs.Round = {
 	DurationSeconds = 180, -- ca. 3 min.

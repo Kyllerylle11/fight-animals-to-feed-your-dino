@@ -9,7 +9,11 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Configs = require(Shared:WaitForChild("Configs"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
 local DinoRig = require(script.Parent:WaitForChild("DinoRig"))
+local AnimalStream = require(script.Parent:WaitForChild("AnimalStream"))
+local HuntRound = require(script.Parent:WaitForChild("HuntRound"))
+local PlayerState = require(script.Parent:WaitForChild("PlayerState"))
 
 type DinoState = {
 	player: Player,
@@ -21,6 +25,10 @@ type DinoState = {
 	facing: Vector3, -- retning dinoen kigger (vandret)
 	height: number,
 	rootOffset: number,
+	target: number?, -- dyret, dinoen jager (AnimalId)
+	nextBite: number,
+	hp: number,
+	maxHp: number,
 }
 
 local DinoController = {}
@@ -97,6 +105,10 @@ local function spawnDino(player: Player, hrp: BasePart)
 		facing = flat(hrp.CFrame.LookVector),
 		height = height,
 		rootOffset = rootOffset,
+		target = nil,
+		nextBite = 0,
+		hp = 0,
+		maxHp = 0,
 	}
 	local start = followTarget(state, hrp)
 	local fromY = hrp.Position.Y + cfg.StepUp * height / 4
@@ -107,30 +119,85 @@ local function spawnDino(player: Player, hrp: BasePart)
 	model.Parent = folder
 	root:SetNetworkOwner(nil) -- serveren styrer dinoen
 	dinos[player] = state
+	DinoController.heal(player)
 	updateRayFilter()
+end
+
+local function setTarget(state: DinoState, id: number?)
+	state.target = id
+	state.player:SetAttribute("TargetId", id)
+end
+
+local function maxHpFor(player: Player): number
+	local s = PlayerState.get(player)
+	local level = if s then s.level else 1
+	return Configs.Combat.DinoBaseHP + (level - 1) * Configs.Combat.DinoHPPerLevel
+end
+
+local function setHp(state: DinoState, hp: number)
+	state.hp = hp
+	state.model:SetAttribute("HP", hp)
+	state.model:SetAttribute("MaxHP", state.maxHp)
+end
+
+-- Fuldt liv (ved spawn, uden for runder og efter at være slået ud). Bruges også af fodring/test-kommandoer
+function DinoController.heal(player: Player)
+	local state = dinos[player]
+	if state then
+		state.maxHp = maxHpFor(player)
+		setHp(state, state.maxHp)
+	end
+end
+
+-- Skade-gange for næste bid (1 = normalt). M1.7 (timing-ringen) sætter kæmpebid/perfekt her
+DinoController.biteMultiplier = function(_player: Player): number
+	return 1
+end
+
+local function bite(player: Player, state: DinoState, id: number, now: number)
+	state.nextBite = now + Configs.Combat.BiteEvery
+	state.model:SetAttribute("LastBite", now) -- klienten viser bid-animationen
+	AnimalStream.damage(id, Configs.Combat.BiteDamage * DinoController.biteMultiplier(player), player)
 end
 
 local function step(dt: number)
 	local cfg = Configs.Dino
+	local now = workspace:GetServerTimeNow()
 	for player, state in dinos do
 		local character = player.Character
 		local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not hrp then
 			continue
 		end
-		local target = followTarget(state, hrp)
+		local k = state.height / 4
+		-- Chase → Attack: har dinoen et mål, løber den hen og bider selv. Ellers Return/Follow ved spilleren
+		local animal = if state.target then AnimalStream.get(state.target) else nil
+		if state.target and (not animal or not HuntRound.isActive(player)) then
+			setTarget(state, nil)
+			animal = nil
+		end
+		if not HuntRound.isActive(player) and state.hp < state.maxHp then
+			DinoController.heal(player)
+		end
+		local target: Vector3
+		local stopDist: number
+		if animal then
+			target = animal.position
+			stopDist = state.height * 0.45 + animal.height * 0.5
+		else
+			target = followTarget(state, hrp)
+			stopDist = cfg.StopDistance * k
+		end
 		local here = Vector3.new(state.position.X, 0, state.position.Z)
 		local there = Vector3.new(target.X, 0, target.Z)
 		local offset = there - here
 		local dist = offset.Magnitude
-		local k = state.height / 4
 		local moved = Vector3.zero
-		if dist > cfg.TeleportDistance * k then
+		if not animal and dist > cfg.TeleportDistance * k then
 			moved = offset -- for langt væk (fx efter respawn): hop hen til spilleren
-		elseif dist > cfg.StopDistance * k then
-			local speed = if dist > cfg.RunDistance * k then cfg.RunSpeed * k else cfg.WalkSpeed * k
-			speed = math.min(speed, dist / math.max(dt, 1e-3))
-			moved = offset.Unit * math.min(dist, speed * dt)
+		elseif dist > stopDist then
+			local speed = if animal or dist > cfg.RunDistance * k then cfg.RunSpeed * k else cfg.WalkSpeed * k
+			moved = offset.Unit * math.min(dist - stopDist, speed * dt)
 		end
 		local nextFlat = here + moved
 		local feetY = state.position.Y - state.rootOffset
@@ -139,11 +206,16 @@ local function step(dt: number)
 		state.position = Vector3.new(nextFlat.X, y, nextFlat.Z)
 		if moved.Magnitude > 0.02 * k then
 			state.facing = flat(moved)
-		elseif dist <= cfg.StopDistance * k then
+		elseif animal then
+			state.facing = flat(offset)
+		elseif dist <= stopDist then
 			-- står stille: kig samme vej som spilleren, langsomt
 			state.facing = flat(state.facing:Lerp(flat(hrp.CFrame.LookVector), math.min(1, dt * 2)))
 		end
-		if dist > cfg.TeleportDistance * k then
+		if animal and dist <= stopDist + 0.75 * k and now >= state.nextBite then
+			bite(player, state, animal.id, now)
+		end
+		if not animal and dist > cfg.TeleportDistance * k then
 			state.model:PivotTo(CFrame.lookAt(state.position, state.position + state.facing))
 		end
 		state.align.Position = state.position
@@ -187,6 +259,40 @@ function DinoController.start()
 		updateRayFilter()
 	end)
 	RunService.Heartbeat:Connect(step)
+
+	-- dyrene finder angriberens dino, og deres slag rammer dinoens liv (DinoHealth)
+	AnimalStream.dinoOf = DinoController.getDino
+	AnimalStream.onHitDino(function(player, damage)
+		local state = dinos[player]
+		if not state or not HuntRound.isActive(player) then
+			return
+		end
+		setHp(state, math.max(0, state.hp - damage))
+		state.model:SetAttribute("LastHit", workspace:GetServerTimeNow())
+		if state.hp <= 0 then
+			setTarget(state, nil)
+			HuntRound.finish(player, "knockedOut") -- man beholder det tjente
+			DinoController.heal(player)
+		end
+	end)
+
+	-- SelectTarget(animalId): valider type, rate-limit, runde i gang, dyret findes i spillerens biom og er inden for rækkevidde
+	Remotes.SelectTarget.OnServerEvent:Connect(function(player, id)
+		if typeof(id) ~= "number" or not Remotes.allow(player, "SelectTarget", 6) then
+			return
+		end
+		local state = dinos[player]
+		local biome = HuntRound.biomeOf(player)
+		local a = AnimalStream.get(id)
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not state or not biome or not a or a.biome ~= biome or not hrp then
+			return
+		end
+		if (hrp.Position - a.position).Magnitude > Configs.Combat.SelectRange then
+			return
+		end
+		setTarget(state, id)
+	end)
 end
 
 -- Bruges senere af fodring/vækst og test-kommandoer
