@@ -207,7 +207,7 @@ end
 function DefeatFx.start()
 	-- kamera-ryst lige efter kameraet er sat
 	RunService:BindToRenderStep("DefeatShake", Enum.RenderPriority.Camera.Value + 1, function()
-		if os.clock() < shakeUntil then
+		if os.clock() < shakeUntil and not player:GetAttribute("ShakeOff") then
 			local cam = workspace.CurrentCamera
 			local s = shakePower * (shakeUntil - os.clock()) / 0.25
 			cam.CFrame *= CFrame.new((math.random() - 0.5) * s, (math.random() - 0.5) * s, 0)

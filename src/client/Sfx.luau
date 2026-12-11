@@ -26,6 +26,9 @@ local function idFor(name: string): number
 end
 
 function Sfx.play(name: string, pos: Vector3?, volume: number?)
+	if game:GetService("Players").LocalPlayer:GetAttribute("SfxOff") then
+		return -- slået fra i Settings
+	end
 	local id = idFor(name)
 	if id == 0 then
 		return
