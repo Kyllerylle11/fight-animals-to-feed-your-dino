@@ -91,6 +91,29 @@ local function step(dt: number)
 		local run = if a.quad then DinoPoses.quadLocomotion(a.phase, true) else DinoPoses.locomotion(a.phase, true)
 		local pose = DinoPoses.blend(idle, DinoPoses.blend(walk, run, a.runWeight), a.moveWeight)
 
+		-- handlinger fra serveren (attributter med servertid): bid, æde, slået ud, dyrenes angreb
+		local now = workspace:GetServerTimeNow()
+		local function since(attr: string): number
+			local v = model:GetAttribute(attr)
+			return if typeof(v) == "number" then now - v else math.huge
+		end
+		local kind = model:GetAttribute("BiteKind")
+		local act, w = DinoPoses.bite(since("LastBite"), kind ~= nil and kind ~= "normal", a.quad)
+		if not act then
+			act, w = DinoPoses.bite(since("LastAttack"), false, a.quad)
+		end
+		if act then
+			pose = DinoPoses.overlay(pose, act, w)
+		end
+		local eat, we = DinoPoses.eat(since("LastFed"))
+		if eat then
+			pose = DinoPoses.overlay(pose, eat, we)
+		end
+		local ko, wk = DinoPoses.knockedOut(since("KnockedOutAt"))
+		if ko then
+			pose = DinoPoses.overlay(pose, ko, wk)
+		end
+
 		for name, motor in a.motors do
 			local ang = pose.joints[name]
 			local rot = if ang then CFrame.fromEulerAnglesXYZ(rad(ang[3]), rad(ang[2]), rad(ang[1])) else CFrame.identity

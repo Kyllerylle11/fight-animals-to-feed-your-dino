@@ -380,6 +380,7 @@ function DinoController.start()
 		setHp(state, math.max(0, state.hp - damage))
 		state.model:SetAttribute("LastHit", workspace:GetServerTimeNow())
 		if state.hp <= 0 then
+			state.model:SetAttribute("KnockedOutAt", workspace:GetServerTimeNow()) -- klienten viser "slået ud"
 			setTarget(state, nil)
 			HuntRound.finish(player, "knockedOut") -- man beholder det tjente
 			DinoController.heal(player)

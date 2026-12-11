@@ -110,6 +110,78 @@ function DinoPoses.quadLocomotion(phase: number, run: boolean): Pose
 	return p
 end
 
+-- Handlinger (M1.10), lagt oven på stå/gå/løb med DinoPoses.overlay. t = sekunder siden handlingen startede.
+-- Returnerer nil, når handlingen er slut. big = kæmpebid/perfekt/combo (større bevægelse og et lille hop)
+local function env(t: number, len: number): number
+	return math.clamp(math.min(t / 0.08, (len - t) / 0.12), 0, 1)
+end
+
+function DinoPoses.bite(t: number, big: boolean, quad: boolean): (Pose?, number)
+	local len = if big then 0.45 else 0.35
+	if t < 0 or t > len then
+		return nil, 0
+	end
+	local p = newPose()
+	local a = if big then 1.5 else 1
+	local open = if t < 0.12 then t / 0.12 elseif t < 0.2 then 1 - (t - 0.12) / 0.08 else 0
+	local lunge = math.sin(math.clamp(t / len, 0, 1) * math.pi)
+	set(p, "Kaebe", -35 * open * a)
+	set(p, "Hoved", (-8 + 12 * open - 14 * lunge) * a)
+	set(p, "Hals", -10 * lunge * a)
+	set(p, "Krop", -4 * lunge * a)
+	if not quad then
+		set(p, "OverarmV", 25 * lunge * a)
+		set(p, "OverarmH", 25 * lunge * a)
+	end
+	p.rootLift = if big then 0.05 * lunge else 0
+	return p, env(t, len)
+end
+
+function DinoPoses.eat(t: number): (Pose?, number)
+	local len = 0.9
+	if t < 0 or t > len then
+		return nil, 0
+	end
+	local p = newPose()
+	local chew = math.abs(math.sin(t * 22))
+	set(p, "Hals", -22)
+	set(p, "Hoved", -25)
+	set(p, "Kaebe", -18 * chew)
+	set(p, "Krop", -6)
+	return p, env(t, len)
+end
+
+function DinoPoses.knockedOut(t: number): (Pose?, number)
+	local len = 2.2
+	if t < 0 or t > len then
+		return nil, 0
+	end
+	local p = newPose()
+	set(p, "Krop", -5, 0, 75) -- vælter om på siden
+	set(p, "Hals", -10)
+	set(p, "Hoved", -10, 0, 10)
+	set(p, "Kaebe", -20)
+	set(p, "LaarV", 20)
+	set(p, "LaarH", -10)
+	p.rootLift = -0.3
+	return p, env(t, len)
+end
+
+-- Læg en handling oven på en stilling: kun handlingens led ændres (vægt w), rootLift lægges til
+function DinoPoses.overlay(base: Pose, act: Pose, w: number): Pose
+	local out = newPose()
+	out.rootLift = base.rootLift + act.rootLift * w
+	for name, v in base.joints do
+		out.joints[name] = v
+	end
+	local zero = { 0, 0, 0 }
+	for name, va in act.joints do
+		local vb = base.joints[name] or zero
+		out.joints[name] = { vb[1] + (va[1] - vb[1]) * w, vb[2] + (va[2] - vb[2]) * w, vb[3] + (va[3] - vb[3]) * w }
+	end
+	return out
+end
+
 -- Bland to stillinger: w = 0 giver a, w = 1 giver b. Led, der mangler i en stilling, står på 0
 function DinoPoses.blend(a: Pose, b: Pose, w: number): Pose
 	local out = newPose()
