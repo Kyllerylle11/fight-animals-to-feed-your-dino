@@ -7,6 +7,7 @@ local Configs = {}
 -- Til/fra-flag, så noget kan slås fra i en nødsituation
 Configs.Flags = {
 	DinoFollow = true,
+	AnimalStream = true,
 }
 
 -- Dinoen, der følger spilleren (DinoController)
