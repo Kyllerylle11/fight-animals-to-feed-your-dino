@@ -113,17 +113,17 @@ Configs.Defeat = {
 	MaxBlocks = 120, -- højst så mange blokke i POOF
 }
 
--- Lyde (egne, fra sfx/ i kodemappen). 0 = ikke uploadet endnu. "hit" har flere varianter
+-- Lyde (egne, fra sfx/ i kodemappen – uploadet af Claude 11. dec. til Theodors konto). 0 = ikke uploadet
 Configs.Sfx = {
-	hit = { 0 },
-	poof = 0,
-	body_fall = 0,
-	death_roar = 0,
-	coins_spill = 0,
-	coin_pickup = 0,
-	meat_reveal = 0,
-	pickup_whoosh = 0,
-	roar = 0,
+	hit = { 104779094420713, 71736702069954, 89359553123835, 76760536683708, 134301818160318 }, -- sfx/combat/hit_01-05
+	poof = 114381880995852, -- sfx/defeat/poof.wav
+	body_fall = 121393968317346, -- sfx/defeat/body_fall.wav
+	death_roar = 74851742458640, -- sfx/roars/standard/death_roar.wav (dyrene)
+	coins_spill = 95441814243433,
+	coin_pickup = 130566761745558,
+	meat_reveal = 133001012451181,
+	pickup_whoosh = 86150699767995,
+	roar = 72429213948985, -- sfx/roars/velociraptor/roar_01.wav
 }
 Configs.SfxVolume = { hit = 0.7, poof = 0.8, death_roar = 0.6, coin_pickup = 0.4 }
 
