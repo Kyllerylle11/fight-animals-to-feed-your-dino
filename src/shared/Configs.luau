@@ -13,15 +13,15 @@ Configs.Flags = {
 Configs.Dino = {
 	StarterSpecies = "Velociraptor",
 	StartHeightStuds = 4, -- dinoens højde ved level 1 (baby). Velociraptor er ca. 2 m, og vi regner ca. 2 studs pr. m
-	FollowSide = 4, -- studs til siden af spilleren (ved højde 4; vokser med dinoen)
-	FollowBack = 5, -- studs bag spilleren (ved højde 4; vokser med dinoen)
-	StopDistance = 1.5, -- inden for denne afstand til målet står den stille
-	WalkSpeed = 10, -- studs pr. sekund, når den er tæt på
-	RunSpeed = 24, -- studs pr. sekund, når den skal indhente spilleren
-	RunDistance = 10, -- længere væk end dette fra målet: løb
+	FollowSide = 7, -- studs til siden af spilleren (ved højde 4; vokser med dinoen). 11. dec.: mere ved siden af
+	FollowBack = 1, -- studs bag spilleren (ved højde 4; vokser med dinoen). 11. dec.: næsten på linje med spilleren
+	StopDistance = 1, -- inden for denne afstand til målet står den stille
+	WalkSpeed = 18, -- studs pr. sekund, når den er tæt på (lidt hurtigere end spilleren, 16, så den ikke hænger bagud)
+	RunSpeed = 30, -- studs pr. sekund, når den skal indhente spilleren
+	RunDistance = 6, -- længere væk end dette fra målet: løb
 	TeleportDistance = 90, -- længere væk end dette: hop hen til spilleren (fx efter respawn)
-	MoveResponsiveness = 35, -- hvor hurtigt kroppen følger målet (fysik)
-	TurnResponsiveness = 14, -- hvor hurtigt den drejer
+	MoveResponsiveness = 60, -- hvor hurtigt kroppen følger målet (fysik)
+	TurnResponsiveness = 24, -- hvor hurtigt den drejer
 	StepUp = 3, -- hvor højt den kan træde op (ved højde 4)
 	GroundRayLength = 60,
 }
@@ -33,6 +33,46 @@ Configs.Animation = {
 	RunRefSpeed = 24, -- fart (ved højde 4), hvor løbe-animationen passer
 	WalkCycle = 4, -- benenes takt i radianer pr. sekund ved gang
 	RunCycle = 8, -- benenes takt ved løb
+}
+
+-- Runder ved porten (HuntRound). Startværdier 11. dec. (Claudes forslag, justeres i M2)
+Configs.Round = {
+	DurationSeconds = 180, -- ca. 3 min.
+	PromptDistance = 22, -- hvor tæt man skal stå på porten for at starte en runde
+	SummarySeconds = 6, -- hvor længe opsummeringen vises
+}
+
+-- Sjældenheder: chance i en runde (%), kødets level-værdi (XP) og coins pr. dyr
+Configs.Rarity = {
+	Common = { Chance = 60, Meat = 1, Coins = 5, Color = Color3.fromRGB(170, 170, 170) },
+	Rare = { Chance = 28, Meat = 2, Coins = 12, Color = Color3.fromRGB(70, 150, 255) },
+	Epic = { Chance = 9, Meat = 4, Coins = 30, Color = Color3.fromRGB(170, 80, 255) },
+	Legendary = { Chance = 3, Meat = 8, Coins = 75, Color = Color3.fromRGB(255, 190, 40) },
+}
+
+-- Biomer: dyr, der strømmer ud af porten. Alle dyr i et biom har samme styrke (sjældenhed = bedre kød)
+Configs.Biomes = {
+	Forest = {
+		DisplayName = "Wildwood Forest",
+		Animals = { Common = { "Rabbit", "Squirrel" }, Rare = { "Fox" }, Epic = { "Wolf" }, Legendary = { "Bear" } },
+		MaxAnimals = 10, -- højst så mange dyr ude ad gangen (pr. biom)
+		SpawnEvery = 1.5, -- sekunder mellem nye dyr
+		AnimalHP = 30,
+		AnimalDamage = 3, -- skade pr. slag på dinoen
+		AnimalAttackEvery = 1.6, -- sekunder mellem dyrets slag
+		AnimalSpeed = 10, -- studs/sek
+		WanderRadius = 70, -- hvor langt fra porten dyrene går
+	},
+}
+
+-- Vækst: XP (fra kød) → level → højde i studs (Idé og design: Baby 1-9, Teen 10-24, Mega 25-44, Titan 45-100)
+Configs.Growth = {
+	MaxLevel = 100,
+	xpForLevel = function(level: number): number -- XP for at nå dette level fra det forrige
+		return math.floor(2 + level * (1 + level / 20))
+	end,
+	-- højde i studs ved level (lineært mellem punkterne)
+	HeightPoints = { { 1, 4 }, { 10, 5 }, { 24, 16 }, { 44, 40 }, { 100, 60 } },
 }
 
 return Configs
