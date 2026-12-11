@@ -27,6 +27,9 @@ type DinoState = {
 	rootOffset: number,
 	target: number?, -- dyret, dinoen jager (AnimalId)
 	nextBite: number,
+	pending: number?, -- et bid, der venter på et sent tryk (tidspunkt for bidet)
+	press: number?, -- et tidligt tryk til næste bid
+	perfects: number, -- perfekte i træk (combo)
 	hp: number,
 	maxHp: number,
 }
@@ -107,6 +110,9 @@ local function spawnDino(player: Player, hrp: BasePart)
 		rootOffset = rootOffset,
 		target = nil,
 		nextBite = 0,
+		pending = nil,
+		press = nil,
+		perfects = 0,
 		hp = 0,
 		maxHp = 0,
 	}
@@ -149,15 +155,38 @@ function DinoController.heal(player: Player)
 	end
 end
 
--- Skade-gange for næste bid (1 = normalt). M1.7 (timing-ringen) sætter kæmpebid/perfekt her
-DinoController.biteMultiplier = function(_player: Player): number
-	return 1
+-- BiteTiming: dinoen bider selv hvert BiteEvery sek. Trykker spilleren tæt på bidet (timing-ringen), bliver det et
+-- kæmpebid (2×), perfekt (3×) eller combo (3 perfekte i træk). Serveren dømmer ud fra trykkets tid (ping-tolerance).
+local function resolve(player: Player, state: DinoState, kind: string)
+	local now = workspace:GetServerTimeNow()
+	state.pending = nil
+	state.model:SetAttribute("LastBite", now) -- klienten viser bid-animationen
+	state.model:SetAttribute("BiteKind", kind)
+	if state.target then
+		AnimalStream.damage(state.target, Configs.Combat.BiteDamage * Configs.Timing.Multiplier[kind], player)
+	end
+	Remotes.BiteRing:FireClient(player, { kind = kind, perfects = state.perfects })
 end
 
-local function bite(player: Player, state: DinoState, id: number, now: number)
-	state.nextBite = now + Configs.Combat.BiteEvery
-	state.model:SetAttribute("LastBite", now) -- klienten viser bid-animationen
-	AnimalStream.damage(id, Configs.Combat.BiteDamage * DinoController.biteMultiplier(player), player)
+local function judge(player: Player, state: DinoState, press: number, biteAt: number)
+	local cfg = Configs.Timing
+	local kind = "giant"
+	if math.abs(press - biteAt) <= cfg.PerfectWindow then
+		state.perfects += 1
+		kind = "perfect"
+		if state.perfects >= cfg.ComboCount then
+			kind = "combo"
+			state.perfects = 0
+		end
+	else
+		state.perfects = 0
+	end
+	resolve(player, state, kind)
+end
+
+local function scheduleBite(state: DinoState, at: number)
+	state.nextBite = at
+	state.model:SetAttribute("NextBite", at) -- klienten tegner timing-ringen hen mod dette tidspunkt
 end
 
 local function step(dt: number)
@@ -212,8 +241,23 @@ local function step(dt: number)
 			-- står stille: kig samme vej som spilleren, langsomt
 			state.facing = flat(state.facing:Lerp(flat(hrp.CFrame.LookVector), math.min(1, dt * 2)))
 		end
-		if animal and dist <= stopDist + 0.75 * k and now >= state.nextBite then
-			bite(player, state, animal.id, now)
+		if animal and dist <= stopDist + 0.75 * k then
+			if now > state.nextBite + 1 then
+				scheduleBite(state, now + Configs.Timing.WindUp) -- første bid: lidt tid til at se ringen
+			elseif not state.pending and now >= state.nextBite then
+				local biteAt = state.nextBite
+				scheduleBite(state, biteAt + Configs.Combat.BiteEvery)
+				local press = state.press
+				state.press = nil
+				state.pending = biteAt
+				if press and math.abs(press - biteAt) <= Configs.Timing.BiteWindow then
+					judge(player, state, press, biteAt)
+				end
+			end
+		end
+		if state.pending and now >= state.pending + Configs.Timing.BiteWindow + Configs.Timing.LateSlack then
+			state.perfects = 0
+			resolve(player, state, "normal") -- intet tryk: almindeligt bid
 		end
 		if not animal and dist > cfg.TeleportDistance * k then
 			state.model:PivotTo(CFrame.lookAt(state.position, state.position + state.facing))
@@ -273,6 +317,28 @@ function DinoController.start()
 			setTarget(state, nil)
 			HuntRound.finish(player, "knockedOut") -- man beholder det tjente
 			DinoController.heal(player)
+		end
+	end)
+
+	-- BiteInput(pressTime): valider rate-limit og at dinoen har et mål. Trykkets tid må højst være MaxLatency
+	-- før ankomst (ping) og aldrig efter. Tæt på et bid → dømmes; ellers bryder det combo'en
+	Remotes.BiteInput.OnServerEvent:Connect(function(player, t)
+		if not Remotes.allow(player, "BiteInput", 5) then
+			return
+		end
+		local state = dinos[player]
+		if not state or not state.target then
+			return
+		end
+		local cfg = Configs.Timing
+		local arrival = workspace:GetServerTimeNow()
+		local press = if typeof(t) == "number" and t == t then math.clamp(t, arrival - cfg.MaxLatency, arrival) else arrival
+		if state.pending and math.abs(press - state.pending) <= cfg.BiteWindow then
+			judge(player, state, press, state.pending)
+		elseif math.abs(press - state.nextBite) <= cfg.BiteWindow then
+			state.press = press
+		else
+			state.perfects = 0
 		end
 	end)
 

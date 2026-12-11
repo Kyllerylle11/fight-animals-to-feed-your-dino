@@ -45,6 +45,18 @@ Configs.Combat = {
 	DinoHPPerLevel = 10, -- ekstra liv pr. level
 }
 
+-- Timing-ringen (BiteTiming). Vinduer i sekunder omkring bidet. Startværdier 11. dec. (justeres i M2)
+Configs.Timing = {
+	BiteWindow = 0.18, -- inden for dette: kæmpebid
+	PerfectWindow = 0.07, -- inden for dette: perfekt
+	ComboCount = 3, -- perfekte i træk = combo
+	Multiplier = { normal = 1, giant = 2, perfect = 3, combo = 5 },
+	MaxLatency = 0.35, -- ping-tolerance: trykket må være højst så meget før det når serveren
+	LateSlack = 0.15, -- så længe venter serveren på et sent tryk efter vinduet
+	WindUp = 0.7, -- tid før første bid, når dinoen når dyret
+	RingScale = 3, -- ringen starter så mange gange større end mål-ringen
+}
+
 -- Runder ved porten (HuntRound). Startværdier 11. dec. (Claudes forslag, justeres i M2)
 Configs.Round = {
 	DurationSeconds = 180, -- ca. 3 min.
