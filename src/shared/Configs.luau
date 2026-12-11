@@ -88,9 +88,9 @@ Configs.Biomes = {
 		Animals = { Common = { "Rabbit", "Squirrel" }, Rare = { "Fox" }, Epic = { "Wolf" }, Legendary = { "Bear" } },
 		MaxAnimals = 10, -- højst så mange dyr ude ad gangen (pr. biom)
 		SpawnEvery = 1.5, -- sekunder mellem nye dyr
-		AnimalHP = 30,
+		AnimalHP = 60, -- 11. dec.: længere kamp (zoom-kampen) – ca. 6 normale bid, færre med timing
 		AnimalDamage = 3, -- skade pr. slag på dinoen
-		AnimalAttackEvery = 1.6, -- sekunder mellem dyrets slag
+		AnimalAttackEvery = 1.1, -- sekunder mellem dyrets slag (11. dec.: kæmper mere imod)
 		AnimalSpeed = 10, -- studs/sek
 		WanderRadius = 120, -- hvor langt fra porten dyrene løber ud (11. dec.: større, så de spreder sig over engen)
 		BurstCount = 6, -- så mange stormer ud af hulen på én gang, når runden starter
@@ -131,6 +131,15 @@ Configs.Sfx = {
 	roar = 72429213948985, -- sfx/roars/velociraptor/roar_01.wav
 }
 Configs.SfxVolume = { hit = 0.7, poof = 0.8, death_roar = 0.6, coin_pickup = 0.4 }
+
+-- Zoom-kampen (klient). EngageRange × dinoens højde = hvornår kampen "starter"
+Configs.FightCam = {
+	EngageRange = 1.2,
+	MinDistance = 9, -- kameraets afstand til kampen (mindst)
+	DistancePerHeight = 1.3, -- + så meget pr. stud dino-højde
+	BlendTime = 0.35, -- sekunder om at glide ind/ud
+	Vignette = 0.55, -- hvor mørke kanterne bliver (0-1)
+}
 
 -- Vækst: XP (fra kød) → level → højde i studs (Idé og design: Baby 1-9, Teen 10-24, Mega 25-44, Titan 45-100)
 Configs.Growth = {

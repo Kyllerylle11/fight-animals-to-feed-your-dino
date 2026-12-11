@@ -280,9 +280,12 @@ local function moveAnimal(a: Animal, dt: number, now: number)
 	if dino and dino.PrimaryPart then
 		local dpos = dino.PrimaryPart.Position
 		local dh = (dino:GetAttribute("HeightStuds") :: number?) or 4
-		target = dpos
+		-- i kamp: dyret cirkler lidt rundt om dinoen og springer frem og tilbage (kæmper imod)
+		local away = flat(a.position - dpos)
+		local around = away:Cross(Vector3.yAxis) * math.sin(now * 1.6 + a.id) * (dh * 0.6 + 2)
+		target = dpos + around
 		speed = sp.Speed
-		stopAt = dh * 0.45 + a.height * 0.5
+		stopAt = dh * 0.45 + a.height * 0.5 + math.max(0, math.sin(now * 3 + a.id)) * 1.5
 		local d = (Vector3.new(dpos.X, 0, dpos.Z) - Vector3.new(a.position.X, 0, a.position.Z)).Magnitude
 		if d <= stopAt + 1 and now >= a.nextAttack and a.attacker then
 			a.nextAttack = now + cfg.AnimalAttackEvery
