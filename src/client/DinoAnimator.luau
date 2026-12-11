@@ -18,11 +18,12 @@ type Animated = {
 	runWeight: number,
 	phase: number,
 	time: number,
+	quad: boolean, -- firbenet (dyr) eller tobenet (dino)
 }
 
 local DinoAnimator = {}
 
-local TAG = "Dino"
+local TAGS = { "Dino", "Animal" } -- dinoer og vilde dyr
 local animated: { [Model]: Animated } = {}
 local rad = math.rad
 
@@ -56,6 +57,7 @@ local function track(model: Instance)
 		runWeight = 0,
 		phase = 0,
 		time = math.random() * 10,
+		quad = model:GetAttribute("Body") == "Quadruped",
 	}
 end
 
@@ -84,9 +86,9 @@ local function step(dt: number)
 		a.phase += dt * cycle * math.clamp(speed / refSpeed, 0.6, 1.4) * a.moveWeight
 		a.time += dt
 
-		local idle = DinoPoses.idle(a.time)
-		local walk = DinoPoses.locomotion(a.phase, false)
-		local run = DinoPoses.locomotion(a.phase, true)
+		local idle = if a.quad then DinoPoses.quadIdle(a.time) else DinoPoses.idle(a.time)
+		local walk = if a.quad then DinoPoses.quadLocomotion(a.phase, false) else DinoPoses.locomotion(a.phase, false)
+		local run = if a.quad then DinoPoses.quadLocomotion(a.phase, true) else DinoPoses.locomotion(a.phase, true)
 		local pose = DinoPoses.blend(idle, DinoPoses.blend(walk, run, a.runWeight), a.moveWeight)
 
 		for name, motor in a.motors do
@@ -102,12 +104,14 @@ local function step(dt: number)
 end
 
 function DinoAnimator.start()
-	CollectionService:GetInstanceAddedSignal(TAG):Connect(function(m)
-		task.spawn(track, m)
-	end)
-	CollectionService:GetInstanceRemovedSignal(TAG):Connect(untrack)
-	for _, m in CollectionService:GetTagged(TAG) do
-		task.spawn(track, m)
+	for _, tag in TAGS do
+		CollectionService:GetInstanceAddedSignal(tag):Connect(function(m)
+			task.spawn(track, m)
+		end)
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(untrack)
+		for _, m in CollectionService:GetTagged(tag) do
+			task.spawn(track, m)
+		end
 	end
 	RunService.PreSimulation:Connect(step)
 end

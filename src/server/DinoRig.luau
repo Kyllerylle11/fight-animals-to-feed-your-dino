@@ -14,6 +14,7 @@ local DinoRigs = require(Shared:WaitForChild("DinoRigs"))
 local DinoRig = {}
 
 DinoRig.Tag = "Dino"
+DinoRig.AnimalTag = "Animal"
 
 local function getTemplate(species: string): Model
 	local folder = ServerStorage:WaitForChild("Dinos")
@@ -34,7 +35,31 @@ function DinoRig.build(species: string, heightStuds: number): Model
 	local rootHeight = dino:GetAttribute("RootHeight") :: number
 	local scale = heightStuds / baseHeight
 	dino:ScaleTo(scale) -- før svejsninger og led, så alt passer
+	DinoRig.rig(dino, parents)
+	dino:SetAttribute("HeightStuds", heightStuds)
+	dino:SetAttribute("RootOffset", rootHeight * scale) -- roden over fødderne i studs
+	CollectionService:AddTag(dino, DinoRig.Tag)
+	return dino
+end
 
+-- Vildt dyr fra ServerStorage.Animals.<Art> (bygget af Parts med én stud pr. voxel). Skaleres IKKE, så studs passer.
+function DinoRig.buildAnimal(species: string): Model
+	local folder = ServerStorage:WaitForChild("Animals")
+	local template = folder:FindFirstChild(species)
+	assert(template and template:IsA("Model"), "Ingen skabelon for dyret " .. species)
+	local parents = (DinoRigs :: any)[template:GetAttribute("Body")] :: { [string]: string? }
+	assert(parents, "Ukendt krops-type for " .. species)
+	local animal = template:Clone()
+	DinoRig.rig(animal, parents)
+	animal:SetAttribute("HeightStuds", animal:GetAttribute("BaseHeight"))
+	animal:SetAttribute("RootOffset", animal:GetAttribute("RootHeight"))
+	CollectionService:AddTag(animal, DinoRig.AnimalTag)
+	return animal
+end
+
+-- Svejs hvert leds dele til leddets Joint-del og forbind leddene med Motor6D (navn = led-navnet).
+-- Klienten drejer dem i DinoAnimator. Alt bliver uankret, uden kollision (går gennem pynt og spillere).
+function DinoRig.rig(dino: Model, parents: { [string]: string? })
 	local root = dino:FindFirstChild("Root") :: BasePart
 	assert(root, "Skabelonen mangler Root")
 
@@ -79,11 +104,6 @@ function DinoRig.build(species: string, heightStuds: number): Model
 			d.Massless = d ~= root
 		end
 	end
-
-	dino:SetAttribute("HeightStuds", heightStuds)
-	dino:SetAttribute("RootOffset", rootHeight * scale) -- roden over fødderne i studs
-	CollectionService:AddTag(dino, DinoRig.Tag)
-	return dino
 end
 
 return DinoRig

@@ -71,6 +71,45 @@ function DinoPoses.locomotion(phase: number, run: boolean): Pose
 	return p
 end
 
+-- Firbenede (Quadruped): diagonal gang – ForV + BagH sammen, ForH + BagV sammen (som skillens animationer_firbenet.py)
+local function quadLegs(p: Pose, phase: number, swing: number, knee: number)
+	for _, side in { "V", "H" } do
+		for i, pre in { "For", "Bag" } do
+			local f = phase + (if i == 2 then math.pi else 0) + (if side == "H" then math.pi else 0)
+			local s, lift = sin(f), max(0, cos(f))
+			set(p, (if i == 1 then "Forben" else "Bagben") .. side, swing * s)
+			set(p, pre .. "skinneben" .. side, -knee * lift * (if i == 1 then 1 else -1))
+			set(p, pre .. "pote" .. side, -swing * 0.5 * s)
+		end
+	end
+end
+
+function DinoPoses.quadIdle(t: number): Pose
+	local p = newPose()
+	local b = sin(t * 1.6)
+	p.rootLift = b * 0.006
+	set(p, "Hals", b * 2)
+	set(p, "Hoved", sin(t * 0.8) * 3, sin(t * 0.5) * 6)
+	set(p, "Hale1", 0, sin(t * 1.1) * 6)
+	set(p, "Hale2", 0, sin(t * 1.1 - 0.6) * 8)
+	set(p, "Hale3", 0, sin(t * 1.1 - 1.2) * 10)
+	return p
+end
+
+function DinoPoses.quadLocomotion(phase: number, run: boolean): Pose
+	local p = newPose()
+	local f = phase
+	quadLegs(p, f, if run then 32 else 20, if run then 45 else 28)
+	p.rootLift = abs(cos(f)) * (if run then 0.035 else 0.012)
+	set(p, "Krop", sin(f * 2) * (if run then 3 else 1.2))
+	set(p, "Hals", sin(f * 2 + 0.5) * (if run then 5 else 2))
+	set(p, "Hoved", (if run then -6 else 0) + sin(f * 2 + 1) * (if run then 4 else 2), sin(f) * (if run then 2 else 4))
+	set(p, "Hale1", if run then 6 else 0, sin(f) * (if run then 6 else 8))
+	set(p, "Hale2", if run then 4 else 0, sin(f - 0.6) * (if run then 8 else 10))
+	set(p, "Hale3", if run then 4 else 0, sin(f - 1.2) * (if run then 10 else 12))
+	return p
+end
+
 -- Bland to stillinger: w = 0 giver a, w = 1 giver b. Led, der mangler i en stilling, står på 0
 function DinoPoses.blend(a: Pose, b: Pose, w: number): Pose
 	local out = newPose()
