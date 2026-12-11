@@ -32,7 +32,7 @@ local function assign(player: Player)
 	end
 	local free: Model? = nil
 	for _, plot in CollectionService:GetTagged("Plot") do
-		if plot:IsA("Model") and not plot:GetAttribute("OwnerUserId") then
+		if plot:IsA("Model") and plot:IsDescendantOf(workspace) and not plot:GetAttribute("OwnerUserId") then
 			if not free or (plot:GetAttribute("Index") :: number) < (free:GetAttribute("Index") :: number) then
 				free = plot
 			end
